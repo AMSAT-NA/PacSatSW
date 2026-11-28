@@ -1152,7 +1152,8 @@ void RealConsoleTask(void)
                 for (chan = 0; chan < NUM_CHANNELS; chan++)
                     printf("chan%u power = %d%%\n", chan, get_tx_power(chan));
 #ifdef AFSK_HARDWARE3
-                printf("tx power = %d%%\n", get_tx_pow());
+                printf("curr tx power = %d%%\n", get_tx_curr_pow());
+                printf("max tx power = %d%%\n", get_tx_max_pow());
 #endif
                 break;
             }
@@ -1165,7 +1166,7 @@ void RealConsoleTask(void)
 
 #ifdef AFSK_HARDWARE3
             if (chan == FIRST_TX_CHANNEL)
-                set_tx_pow(power);
+                set_tx_pow(power, true);
 #endif
             set_tx_power(chan, power);
             printf("chan%u power set to %d%%\n", chan, power);

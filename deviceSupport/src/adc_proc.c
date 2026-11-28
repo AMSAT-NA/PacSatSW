@@ -25,6 +25,7 @@
 #include "adc_proc.h"
 #ifdef AFSK_HARDWARE3
 #include "acp.h"
+#include "TxTask.h"
 #endif
 
 static volatile enum {
@@ -156,10 +157,22 @@ handle_adc_temp(unsigned int pin, int millivolts)
     switch (pin) {
     case ADC_PIN_PA_TEMP:
         board_temps[TEMPERATURE_VAL_PA] = temp;
-        if (temp > 50) {
-            debug_print("PA over temp, shutting down the PA\n");
-            GPIOSetOff(SSPAPower);
-        }
+        if (temp > PA_TEMP_START_THROTTLE) {
+	    if (temp > PA_TEMP_MAX) {
+		debug_print("PA over temp, shutting down the PA\n");
+		GPIOSetOff(SSPAPower);
+		set_tx_pow(0, false);
+	    } else {
+		/* Scale the output power based on temperature. */
+		int newpow = (((PA_TEMP_MAX - temp) * 100)
+			      / (PA_TEMP_MAX - PA_TEMP_START_THROTTLE));
+
+		set_tx_pow(newpow, false);
+		debug_print("Throttling PA power to %d\n", get_tx_curr_pow());
+	    }
+        } else {
+	    set_tx_pow(100, false);
+	}
         break;
 
     case ADC_PIN_POWER_TEMP:

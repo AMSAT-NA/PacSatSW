@@ -21,9 +21,21 @@
 void set_tx_dac_val(uint8_t val);
 uint8_t get_tx_dac_val(void);
 
-/* Used to set the output power for the AX5043. */
-void set_tx_pow(uint8_t val);
-uint8_t get_tx_pow(void);
+/*
+ * Used to set the output power for the AX5043 that is set by the TX
+ * task.
+ *
+ * If perm is true, set the maximum power the device will use
+ * and store it in MRAM.
+ *
+ * If perm is false, set the current working power as a percentage of
+ * the maximum power.
+ */
+void set_tx_pow(uint8_t val, bool perm);
+/* Return the current power the TxTask is using. */
+uint8_t get_tx_curr_pow(void);
+/* Return the max power the TxTask will use. */
+uint8_t get_tx_max_pow(void);
 
 typedef struct {
     uint8_t channel;

@@ -482,7 +482,14 @@ extern const radio_modulation DCT_DEFAULT_MODULATION[NUM_CHANNELS];
 extern const uint8_t DCT_DEFAULT_MODE[NUM_CHANNELS];
 
 #define DCT_DEFAULT_PA_DAC 133 /* Run the PA in pure class C. */
+/* TODO - for flight set this to a reasonable value. */
 #define DCT_DEFAULT_PA_POWER 5 /* Low power to start. */
+
+/* TODO - Pick good values for these. */
+/* We start throttling the PA output power at this PA temperature. */
+#define PA_TEMP_START_THROTTLE 50
+/* If this temperature is exceeded, shut down the PA. */
+#define PA_TEMP_MAX 85
 
 /*
  * MET Constants.  The MET timer goes off every second.  Other time constants

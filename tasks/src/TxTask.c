@@ -74,6 +74,8 @@ radio_modulation tx_modulation;
 /* By default we set this to bias the PAin class C. */
 static uint8_t tx_dac_val = DCT_DEFAULT_PA_DAC;
 static uint8_t tx_pow = DCT_DEFAULT_PA_POWER;
+static uint8_t curr_tx_pow = 100; /* A percentage of max_tx_pow. */
+static uint8_t max_tx_pow = DCT_DEFAULT_PA_POWER;
 
 /* Global Variable that is declared here and prevents the transmitter from generating RF */
 bool inhibitTransmit;
@@ -93,18 +95,32 @@ uint8_t get_tx_dac_val(void)
     return tx_dac_val;
 }
 
-/* Used to set the output power for the AX5043. */
-void set_tx_pow(uint8_t val)
+void set_tx_pow(uint8_t val, bool perm)
 {
     if (val > 100)
         val = 100;
-    WriteMRAMPaPower(val);
-    tx_pow = val;
+    if (perm) {
+	WriteMRAMPaPower(val);
+	max_tx_pow = val;
+    } else {
+	curr_tx_pow = val;
+    }
+    if (curr_tx_pow == 100)
+	/* Optimize for the most common case. */
+	tx_pow = max_tx_pow;
+    else
+	/* tx_pow is a percentage of max_tx_pow. */
+	tx_pow = curr_tx_pow * max_tx_pow / 100;
 }
 
-uint8_t get_tx_pow(void)
+uint8_t get_tx_curr_pow(void)
 {
     return tx_pow;
+}
+
+uint8_t get_tx_max_pow(void)
+{
+    return max_tx_pow;
 }
 
 static void
@@ -164,9 +180,11 @@ portTASK_FUNCTION_PROTO(TxTask, pvParameters)
 
     tx_modulation = ReadMRAMModulation(txchan);
     tx_dac_val = ReadMRAMPaDAC();
-    tx_pow = ReadMRAMPaPower();
-    if (tx_pow > 100)
-        tx_pow = 100;
+    max_tx_pow = ReadMRAMPaPower();
+    if (max_tx_pow > 100)
+        max_tx_pow = 100;
+    tx_pow = max_tx_pow;
+    curr_tx_pow = 100;
 
     vTaskSetApplicationTaskTag((xTaskHandle) 0, (pdTASK_HOOK_CODE) TxTaskWD);
 
@@ -227,6 +245,10 @@ portTASK_FUNCTION_PROTO(TxTask, pvParameters)
         GPIOSetOn(LED1);
 
         set_pa_power(true);
+
+	/* Too hot, power has been turned off. */
+	if (tx_pow == 0)
+	    continue;
 
 #ifdef AFSK_HARDWARE3
         set_tx_power(txchan, tx_pow);
