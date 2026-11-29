@@ -161,17 +161,17 @@ handle_adc_temp(unsigned int pin, int millivolts)
 	    if (temp > PA_TEMP_MAX) {
 		debug_print("PA over temp, shutting down the PA\n");
 		GPIOSetOff(SSPAPower);
-		set_tx_pow(0, false);
+		scale_tx_pow_pa_temp(0);
 	    } else {
 		/* Scale the output power based on temperature. */
 		int newpow = (((PA_TEMP_MAX - temp) * 100)
 			      / (PA_TEMP_MAX - PA_TEMP_START_THROTTLE));
 
-		set_tx_pow(newpow, false);
+		scale_tx_pow_pa_temp(newpow);
 		debug_print("Throttling PA power to %d\n", get_tx_curr_pow());
 	    }
         } else {
-	    set_tx_pow(100, false);
+	    scale_tx_pow_pa_temp(100);
 	}
         break;
 

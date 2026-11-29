@@ -1166,7 +1166,7 @@ void RealConsoleTask(void)
 
 #ifdef AFSK_HARDWARE3
             if (chan == FIRST_TX_CHANNEL)
-                set_tx_pow(power, true);
+                set_tx_pow_perm(power);
 #endif
             set_tx_power(chan, power);
             printf("chan%u power set to %d%%\n", chan, power);

@@ -74,7 +74,7 @@ radio_modulation tx_modulation;
 /* By default we set this to bias the PAin class C. */
 static uint8_t tx_dac_val = DCT_DEFAULT_PA_DAC;
 static uint8_t tx_pow = DCT_DEFAULT_PA_POWER;
-static uint8_t curr_tx_pow = 100; /* A percentage of max_tx_pow. */
+static uint8_t pa_temp_scale_tx_pow = 100; /* A percentage of max_tx_pow. */
 static uint8_t max_tx_pow = DCT_DEFAULT_PA_POWER;
 
 /* Global Variable that is declared here and prevents the transmitter from generating RF */
@@ -95,22 +95,31 @@ uint8_t get_tx_dac_val(void)
     return tx_dac_val;
 }
 
-void set_tx_pow(uint8_t val, bool perm)
+static void new_tx_pow_vals(void)
 {
-    if (val > 100)
-        val = 100;
-    if (perm) {
-	WriteMRAMPaPower(val);
-	max_tx_pow = val;
-    } else {
-	curr_tx_pow = val;
-    }
-    if (curr_tx_pow == 100)
+    if (pa_temp_scale_tx_pow == 100)
 	/* Optimize for the most common case. */
 	tx_pow = max_tx_pow;
     else
 	/* tx_pow is a percentage of max_tx_pow. */
-	tx_pow = curr_tx_pow * max_tx_pow / 100;
+	tx_pow = pa_temp_scale_tx_pow * max_tx_pow / 100;
+}
+
+void set_tx_pow_perm(uint8_t val)
+{
+    if (val > 100)
+        val = 100;
+    WriteMRAMPaPower(val);
+    max_tx_pow = val;
+    new_tx_pow_vals();
+}
+
+void scale_tx_pow_pa_temp(uint8_t val)
+{
+    if (val > 100)
+        val = 100;
+    pa_temp_scale_tx_pow = val;
+    new_tx_pow_vals();
 }
 
 uint8_t get_tx_curr_pow(void)
@@ -184,7 +193,7 @@ portTASK_FUNCTION_PROTO(TxTask, pvParameters)
     if (max_tx_pow > 100)
         max_tx_pow = 100;
     tx_pow = max_tx_pow;
-    curr_tx_pow = 100;
+    pa_temp_scale_tx_pow = 100;
 
     vTaskSetApplicationTaskTag((xTaskHandle) 0, (pdTASK_HOOK_CODE) TxTaskWD);
 
