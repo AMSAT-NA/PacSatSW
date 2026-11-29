@@ -491,6 +491,9 @@ extern const uint8_t DCT_DEFAULT_MODE[NUM_CHANNELS];
 /* If this temperature is exceeded, shut down the PA. */
 #define PA_TEMP_MAX 85
 
+/* Define the maximum reflected power before we scale back the transmitter. */
+#define MAX_PA_REFL_POWER 1500
+
 /*
  * MET Constants.  The MET timer goes off every second.  Other time constants
  * mask a counter incremented every 1 second.

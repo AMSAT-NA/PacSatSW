@@ -42,6 +42,9 @@ static adc_handler_func adc_handlers[24];
 #endif
 static volatile bool adc_init_done;
 
+uint16_t max_tx_forward_power;
+uint16_t max_tx_refl_power;
+
 void
 adc_install_handler(unsigned int pin, adc_handler_func func)
 {
@@ -85,7 +88,7 @@ adcNotification(adcBASE_t *adc, uint32 group)
     Intertask_Message statusMsg;
 
     if (!adc_init_done)
-	return;
+        return;
 
     adc_conv_state = ADC_IN_PROCESSING;
 
@@ -158,21 +161,22 @@ handle_adc_temp(unsigned int pin, int millivolts)
     case ADC_PIN_PA_TEMP:
         board_temps[TEMPERATURE_VAL_PA] = temp;
         if (temp > PA_TEMP_START_THROTTLE) {
-	    if (temp > PA_TEMP_MAX) {
-		debug_print("PA over temp, shutting down the PA\n");
-		GPIOSetOff(SSPAPower);
-		scale_tx_pow_pa_temp(0);
-	    } else {
-		/* Scale the output power based on temperature. */
-		int newpow = (((PA_TEMP_MAX - temp) * 100)
-			      / (PA_TEMP_MAX - PA_TEMP_START_THROTTLE));
+            if (temp > PA_TEMP_MAX) {
+                debug_print("PA over temp, shutting down the PA\n");
+                GPIOSetOff(SSPAPower);
+                scale_tx_pow_pa_temp(0);
+            } else {
+                /* Scale the output power based on temperature. */
+                int newpow = (((PA_TEMP_MAX - temp) * 100)
+                              / (PA_TEMP_MAX - PA_TEMP_START_THROTTLE));
 
-		scale_tx_pow_pa_temp(newpow);
-		debug_print("Throttling PA power to %d\n", get_tx_curr_pow());
-	    }
+                scale_tx_pow_pa_temp(newpow);
+                debug_print("Throttling PA power to %d due to temp\n",
+                            get_tx_curr_pow());
+            }
         } else {
-	    scale_tx_pow_pa_temp(100);
-	}
+            scale_tx_pow_pa_temp(100);
+        }
         break;
 
     case ADC_PIN_POWER_TEMP:
@@ -259,13 +263,24 @@ handle_adc_rf_power(unsigned int pin, int millivolts)
 {
     switch (pin) {
     case ADC_PIN_FORWARD_POWER:
+        if (millivolts > max_tx_forward_power)
+            max_tx_forward_power = millivolts;
         if (print_rf_power)
             printf("Forward power: %d\n", millivolts);
         break;
 
     case ADC_PIN_REVERSE_POWER:
+        if (millivolts > max_tx_refl_power)
+            max_tx_refl_power = millivolts;
         if (print_rf_power)
             printf("Reverse power: %d\n", millivolts);
+        if (millivolts > MAX_PA_REFL_POWER) {
+            scale_tx_pow_pa_refl(50);
+            debug_print("Throttling PA power to %d due to reflected power\n",
+                        get_tx_curr_pow());
+        } else {
+            scale_tx_pow_pa_refl(100);
+        }
         break;
     }
 }
@@ -299,11 +314,11 @@ adc_acp_handler(unsigned char *msg)
     unsigned int i;
 
     for (i = 0; i < 8; i++) {
-	if ((flags & (1 << i)) && adc_handlers[i + 24]) {
-	    int16_t value = (msg[i * 2 + 2] << 8) | msg[i * 2 + 3];
+        if ((flags & (1 << i)) && adc_handlers[i + 24]) {
+            int16_t value = (msg[i * 2 + 2] << 8) | msg[i * 2 + 3];
 
-	    adc_handlers[i + 24](i + 24, value);
-	}
+            adc_handlers[i + 24](i + 24, value);
+        }
     }
 }
 #endif

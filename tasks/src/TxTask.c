@@ -75,6 +75,7 @@ radio_modulation tx_modulation;
 static uint8_t tx_dac_val = DCT_DEFAULT_PA_DAC;
 static uint8_t tx_pow = DCT_DEFAULT_PA_POWER;
 static uint8_t pa_temp_scale_tx_pow = 100; /* A percentage of max_tx_pow. */
+static uint8_t pa_refl_scale_tx_pow = 100; /* A percentage of max_tx_pow. */
 static uint8_t max_tx_pow = DCT_DEFAULT_PA_POWER;
 
 /* Global Variable that is declared here and prevents the transmitter from generating RF */
@@ -97,12 +98,18 @@ uint8_t get_tx_dac_val(void)
 
 static void new_tx_pow_vals(void)
 {
-    if (pa_temp_scale_tx_pow == 100)
-	/* Optimize for the most common case. */
-	tx_pow = max_tx_pow;
+    int scale = pa_temp_scale_tx_pow;
+
+    /* Pick the smaller of the two. */
+    if (pa_refl_scale_tx_pow < scale)
+        scale = pa_refl_scale_tx_pow;
+
+    if (scale == 100)
+        /* Optimize for the most common case. */
+        tx_pow = max_tx_pow;
     else
-	/* tx_pow is a percentage of max_tx_pow. */
-	tx_pow = pa_temp_scale_tx_pow * max_tx_pow / 100;
+        /* tx_pow is a percentage of max_tx_pow. */
+        tx_pow = scale * max_tx_pow / 100;
 }
 
 void set_tx_pow_perm(uint8_t val)
@@ -119,6 +126,14 @@ void scale_tx_pow_pa_temp(uint8_t val)
     if (val > 100)
         val = 100;
     pa_temp_scale_tx_pow = val;
+    new_tx_pow_vals();
+}
+
+void scale_tx_pow_pa_refl(uint8_t val)
+{
+    if (val > 100)
+        val = 100;
+    pa_refl_scale_tx_pow = val;
     new_tx_pow_vals();
 }
 
@@ -255,9 +270,9 @@ portTASK_FUNCTION_PROTO(TxTask, pvParameters)
 
         set_pa_power(true);
 
-	/* Too hot, power has been turned off. */
-	if (tx_pow == 0)
-	    continue;
+        /* Too hot, power has been turned off. */
+        if (tx_pow == 0)
+            continue;
 
 #ifdef AFSK_HARDWARE3
         set_tx_power(txchan, tx_pow);
@@ -410,10 +425,10 @@ portTASK_FUNCTION_PROTO(TxTask, pvParameters)
         //       printf("Turn off TX LED1\n");
         GPIOSetOff(LED1);
 #ifdef AFSK_HARDWARE3
-	/*
-	 * Make sure the DAC isn't driving the PA bias input when the
-	 * PA is off.
-	 */
+        /*
+         * Make sure the DAC isn't driving the PA bias input when the
+         * PA is off.
+         */
         set_tx_dac(tx_dac_val);
 #endif
         set_pa_power(false);

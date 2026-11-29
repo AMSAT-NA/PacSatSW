@@ -31,6 +31,10 @@ void set_tx_pow_perm(uint8_t val);
  * Based on PA temperature, scale the power back by the given percent.
  */
 void scale_tx_pow_pa_temp(uint8_t val);
+/*
+ * Based on reflected PA power, scale the power back by the given percent.
+ */
+void scale_tx_pow_pa_refl(uint8_t val);
 /* Return the current power the TxTask is using. */
 uint8_t get_tx_curr_pow(void);
 /* Return the max power the TxTask will use. */

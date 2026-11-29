@@ -1,4 +1,4 @@
-/*
+ /*
  * ConsoleTask.c
  *
  *  Created on: Mar 4, 2019
@@ -463,9 +463,9 @@ const commandPairs commonCommands[] = {
       "Print power good flags",
       getPowerFlags},
     { "rfpowpr",
-      "Enable/disable printing RF power",
+      "Enable/disable printing RF power or clear max values",
       RfPowPrint,
-      "[on|off]",
+      "[on|off|clr]",
     },
     { "trace telem",
       "Enable/Disable printing TELEMETRY messages",
@@ -1227,18 +1227,18 @@ void RealConsoleTask(void)
             char *t = next_token(&afterCommand);
 
             if (!t) {
-		printf("ACP trace is %s\n", acp_trace ? "on" : "off");
-		break;
-	    }
+                printf("ACP trace is %s\n", acp_trace ? "on" : "off");
+                break;
+            }
             if (strcmp(t, "on") == 0) {
-		acp_trace = true;
-	    } else if (strcmp(t, "off") == 0) {
-		acp_trace = false;
-	    } else {
+                acp_trace = true;
+            } else if (strcmp(t, "off") == 0) {
+                acp_trace = false;
+            } else {
                 printf("Unknown setting: %s\n", t);
-	    }
-	    break;
-	}
+            }
+            break;
+        }
 #endif
 
         case initSaved: {
@@ -1700,11 +1700,25 @@ void RealConsoleTask(void)
 
         case RfPowPrint: {
             bool enable;
-            int err = parse_bool(&afterCommand, &enable);
+            char *s = next_token(&afterCommand);
 
-            if (err) {
+            if (!s) {
                 printf("rf power print is %s\n", print_rf_power ? "on" : "off");
+                printf("Max forward = %u\n", max_tx_forward_power);
+                printf("Max reflected = %u\n", max_tx_refl_power);
                 break;
+            }
+            if (strcmp(s, "on") == 0) {
+                enable = true;
+            } else if (strcmp(s, "off") == 0) {
+                enable = false;
+            } else if (strcmp(s, "clr") == 0) {
+                max_tx_forward_power = 0;
+                max_tx_refl_power = 0;
+                printf("Max RF power values cleared.\n");
+                break;
+            } else {
+                printf("Unknown option: %s\n", s);
             }
             print_rf_power = enable;
             printf("Set rf power print %s\n", enable ? "on" : "off");

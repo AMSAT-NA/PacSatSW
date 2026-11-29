@@ -123,4 +123,8 @@ extern unsigned int board_num;
 
 extern bool print_rf_power;
 
+/* Maximum forward and reflected power measured. */
+extern uint16_t max_tx_forward_power;
+extern uint16_t max_tx_refl_power;
+
 #endif
