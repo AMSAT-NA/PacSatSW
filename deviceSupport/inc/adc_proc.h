@@ -21,8 +21,6 @@
 #ifndef ADC_PROC
 #define ADC_PROC
 
-#include "adc.h"
-
 typedef void (*adc_handler_func)(unsigned int pin, int value);
 
 /* Set up and do the first conversion. */
