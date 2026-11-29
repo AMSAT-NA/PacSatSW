@@ -1808,9 +1808,12 @@ void RealConsoleTask(void)
 
             if (err) {
                 for (i = 0; i < NUM_ADC_VALUES; i++)
-                    printf("%s(%d):%d\n", adc_num_to_str(i), i, adc_get_val(i));
+                    printf("%s(%d):%d raw:%d\n", adc_num_to_str(i), i,
+                           adc_get_val(i), adc_get_raw_val(i));
+                break;
             }
-            printf("%s(%d):%d\n", adc_num_to_str(i), i, adc_get_val(i));
+            printf("%s(%d):%d raw:%d\n", adc_num_to_str(i), i, adc_get_val(i),
+                   adc_get_raw_val(i));
             break;
         }
 

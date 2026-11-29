@@ -138,5 +138,7 @@ extern uint16_t max_tx_refl_power;
 const char *adc_num_to_str(unsigned int i);
 /* Return ADC value in millivolts. */
 int adc_get_val(unsigned int pin);
+/* Return the raw ADC value. */
+int adc_get_raw_val(unsigned int pin);
 
 #endif

@@ -112,6 +112,14 @@ adc_get_val(unsigned int pin)
     return conv_adc_to_millivolts(adc_data[pin].value);
 }
 
+int
+adc_get_raw_val(unsigned int pin)
+{
+    if (pin > NUM_ADC_VALUES)
+        return 0;
+    return adc_data[pin].value;
+}
+
 void
 adc_process_data(void)
 {
@@ -369,11 +377,12 @@ adc_acp_handler(unsigned char *msg)
     unsigned int i;
 
     for (i = 0; i < 8; i++) {
-        if ((flags & (1 << i)) && adc_handlers[i + 24]) {
+        if (flags & (1 << i)) {
             int16_t value = (msg[i * 2 + 2] << 8) | msg[i * 2 + 3];
 
             adc_data[i + 24].value = value;
-            adc_handlers[i + 24](i + 24, conv_adc_to_millivolts(value));
+            if (adc_handlers[i + 24])
+                adc_handlers[i + 24](i + 24, conv_adc_to_millivolts(value));
         }
     }
 }
