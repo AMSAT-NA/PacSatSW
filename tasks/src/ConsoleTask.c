@@ -1803,10 +1803,14 @@ void RealConsoleTask(void)
         }
 
         case adcValues: {
-            unsigned int i;
+            uint16_t i;
+            int err = parse_uint16(&afterCommand, &i, 0);
 
-            for (i = 0; i < NUM_ADC_VALUES; i++)
-                printf("%s(%d):%d\n", adc_num_to_str(i), i, adc_get_val(i));
+            if (err) {
+                for (i = 0; i < NUM_ADC_VALUES; i++)
+                    printf("%s(%d):%d\n", adc_num_to_str(i), i, adc_get_val(i));
+            }
+            printf("%s(%d):%d\n", adc_num_to_str(i), i, adc_get_val(i));
             break;
         }
 
