@@ -34,16 +34,63 @@ static volatile enum {
     ADC_IN_PROCESSING,
 } adc_conv_state;
 
-static adcData_t adc_data[24];
-#ifdef AFSK_HARDWARE3
-static adc_handler_func adc_handlers[32]; /* Last 8 are from the ACP. */
-#else
-static adc_handler_func adc_handlers[24];
-#endif
+static adcData_t adc_data[NUM_ADC_VALUES];
+static adc_handler_func adc_handlers[NUM_ADC_VALUES];
 static volatile bool adc_init_done;
 
 uint16_t max_tx_forward_power;
 uint16_t max_tx_refl_power;
+
+static const char *adc_strs[NUM_ADC_VALUES] = {
+    [ADC_PIN_VER0] = "pin_ver0",
+    [ADC_PIN_VER1] = "pin_ver1",
+    [ADC_PIN_VER2] = "pin_ver2",
+    [ADC_PIN_VER3] = "pin_ver3",
+
+    [ADC_PIN_PA_TEMP] = "pin_pa_temp",
+    [ADC_PIN_POWER_TEMP] = "pin_power_temp",
+    [ADC_PIN_CPU_TEMP] = "pin_cpu_temp",
+#ifdef AFSK_HARDWARE3
+    [ADC_PIN_OSC_TEMP] = "pin_osc_temp",
+#endif
+
+    [ADC_PIN_PWR_FLAG_5V] = "pin_pwr_flag_5v",
+    [ADC_PIN_PWR_FLAG_LNA] = "pin_pwr_flag_lna",
+    [ADC_PIN_PWR_FLAG_SSPA] = "pin_pwr_flag_sspa",
+    [ADC_PIN_PWR_FLAG_AX5043] = "pin_pwr_flag_ax5043",
+
+    [ADC_PIN_VOLTAGE_3v3] = "_pin_voltage_3v3",
+    [ADC_PIN_VOLTAGE_1v2] = "pin_voltage_1v2",
+    [ADC_PIN_VOLTAGE_5v] = "pin_voltage_5v",
+    [ADC_PIN_VOLTAGE_BATTERY] = "pin_voltage_battery",
+
+    [ADC_PIN_FORWARD_POWER] = "pin_forward_power",
+    [ADC_PIN_REVERSE_POWER] = "pin_reverse_power",
+
+    [ADC_PIN_EXTERN_CONTROL] = "pin_extern_control",
+    [ADC_PIN_BOARD_NUM] = "pin_board_num",
+#ifdef AFSK_HARDWARE3
+    /* These are from message from the ACP. */
+    [ADC_ACP_ADC1] = "acp_adc1",
+    [ADC_ACP_ADC2] = "acp_adc2",
+    [ADC_ACP_ADC3] = "acp_adc3",
+    [ADC_ACP_ADC4] = "acp_adc4",
+    [ADC_ACP_ADC5] = "acp_adc5",
+    [ADC_ACP_ADC6] = "acp_adc6",
+    [ADC_ACP_ADC7] = "acp_adc7",
+    [ADC_ACP_ADC8] = "acp_adc8",
+#endif
+};
+
+const char *
+adc_num_to_str(unsigned int i)
+{
+    if (i >= NUM_ADC_VALUES)
+        return "oor";
+    if (!adc_strs[i])
+        return "";
+    return adc_strs[i];
+}
 
 void
 adc_install_handler(unsigned int pin, adc_handler_func func)
@@ -55,6 +102,14 @@ int conv_adc_to_millivolts(int val)
 {
     /* 3.3 volt reference. */
     return (val * 3300) / 4096;
+}
+
+int
+adc_get_val(unsigned int pin)
+{
+    if (pin > NUM_ADC_VALUES)
+        return 0;
+    return conv_adc_to_millivolts(adc_data[pin].value);
 }
 
 void
@@ -317,7 +372,8 @@ adc_acp_handler(unsigned char *msg)
         if ((flags & (1 << i)) && adc_handlers[i + 24]) {
             int16_t value = (msg[i * 2 + 2] << 8) | msg[i * 2 + 3];
 
-            adc_handlers[i + 24](i + 24, value);
+            adc_data[i + 24].value = value;
+            adc_handlers[i + 24](i + 24, conv_adc_to_millivolts(value));
         }
     }
 }

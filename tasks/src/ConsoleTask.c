@@ -112,6 +112,7 @@ enum {
     getPowerFlags,
     RfPowPrint,
     getVersion,
+    adcValues,
     reset,
     startWD,
     preflight,
@@ -474,6 +475,10 @@ const commandPairs commonCommands[] = {
       "Get board and software version info",
       getVersion,
       "[sw|board]",
+    },
+    { "adc",
+      "Dump raw ADC values",
+      adcValues,
     },
     { "get i2c",
       "What I2c devices are working?",
@@ -1794,6 +1799,14 @@ void RealConsoleTask(void)
             } else {
                 printf("Unknown version info, must be 'sw' or 'board'\n");
             }
+            break;
+        }
+
+        case adcValues: {
+            unsigned int i;
+
+            for (i = 0; i < NUM_ADC_VALUES; i++)
+                printf("%s(%d):%d\n", adc_num_to_str(i), i, adc_get_val(i));
             break;
         }
 

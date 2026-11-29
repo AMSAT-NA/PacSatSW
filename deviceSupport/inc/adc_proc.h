@@ -21,6 +21,8 @@
 #ifndef ADC_PROC
 #define ADC_PROC
 
+#include "adc.h"
+
 typedef void (*adc_handler_func)(unsigned int pin, int value);
 
 /* Set up and do the first conversion. */
@@ -68,14 +70,14 @@ enum adc_pins {
     ADC_PIN_BOARD_NUM = 17,
 #ifdef AFSK_HARDWARE3
     /* These are from message from the ACP. */
-    ACP_ADC1 = 24,
-    ACP_ADC2 = 25,
-    ACP_ADC3 = 26,
-    ACP_ADC4 = 27,
-    ACP_ADC5 = 28,
-    ACP_ADC6 = 29,
-    ACP_ADC7 = 30,
-    ACP_ADC8 = 31,
+    ADC_ACP_ADC1 = 24,
+    ADC_ACP_ADC2 = 25,
+    ADC_ACP_ADC3 = 26,
+    ADC_ACP_ADC4 = 27,
+    ADC_ACP_ADC5 = 28,
+    ADC_ACP_ADC6 = 29,
+    ADC_ACP_ADC7 = 30,
+    ADC_ACP_ADC8 = 31,
 #endif
 };
 
@@ -126,5 +128,17 @@ extern bool print_rf_power;
 /* Maximum forward and reflected power measured. */
 extern uint16_t max_tx_forward_power;
 extern uint16_t max_tx_refl_power;
+
+#ifdef AFSK_HARDWARE3
+/* Last 8 are from the ACP. */
+#define NUM_ADC_VALUES 32
+#else
+#define NUM_ADC_VALUES 24
+#endif
+
+/* Name of ADC. */
+const char *adc_num_to_str(unsigned int i);
+/* Return ADC value in millivolts. */
+int adc_get_val(unsigned int pin);
 
 #endif
