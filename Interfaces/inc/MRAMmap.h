@@ -29,33 +29,35 @@ typedef struct {
         CRCtype_t Crc;
 } MinMaxDelta_t;
 
+/* TODO - This appears to be unused. */
 enum _StateTypes {
-     StateCommandedSafeMode=0
-    ,StateAutoSafe=1
-    ,StateAutoSafeAllow=2
-    ,StateCommandReceived=3
-    ,StatePbEnabled=4         // True if the PACSAT Broadcast is enabled
-    ,StateCommandTimeCheck=5
-    ,StateMinMaxCRCError=6
-    ,StateUplinkEnabled=7     // True if the FTL0 Uplink is enabled
-    ,StateTransmitInhibit=8
-    ,StateInOrbit=9
-    ,StateNormalRfPowerLevel=10
-    ,StateSafeRfPowerLevel=11
-    ,StateExp1Enabled
-    ,StateDigiEnabled=14
-    ,StateTelemBroadcastEnabled
-    ,StateTimeBroadcastEnabled
-    ,StateWodEnabled
-    ,StateErrWodEnabled
-    ,StateSpare2
-    ,MaxStates
+    StateCommandedSafeMode = 0,
+    StateAutoSafe = 1,
+    StateAutoSafeAllow = 2,
+    StateCommandReceived = 3,
+    StatePbEnabled = 4,         // True if the PACSAT Broadcast is enabled
+    StateCommandTimeCheck = 5,
+    StateMinMaxCRCError = 6,
+    StateUplinkEnabled = 7,     // True if the FTL0 Uplink is enabled
+    StateTransmitInhibit = 8,
+    StateInOrbit = 9,
+    StateNormalRfPowerLevel = 10,
+    StateSafeRfPowerLevel = 11,
+    StateExp1Enabled = 12,
+    StateDigiEnabled = 14,
+    StateTelemBroadcastEnabled = 15,
+    StateTimeBroadcastEnabled = 16,
+    StateWodEnabled = 17,
+    StateErrWodEnabled = 18,
+    StateSpare2 = 19,
+    MaxStates
 };
 
 typedef enum _SpacecraftModeTypes {
-      SpacecraftSafeMode=0
-     ,SpacecraftFileSystemMode=1
-     ,SpacecraftScienceMode=2
+    SpacecraftSafeMode = 0,
+    SpacecraftFileSystemMode = 1,
+    SpacecraftScienceMode = 2,
+    MaxSpacecraftModes
 } SpacecraftMode_t;
 
 typedef struct {
@@ -94,7 +96,7 @@ typedef struct {
      * Bits 4/5: 00 - no digi, 01 - via Digi Callsign, 10 - APRS Digi, 11 - Digi All
      * Bits 6/7: Reserved */
     /* These are currently unused but planned to be used to allow separate config of each channel. G0KLA */
-    uint32_t RxChannelConfig[4][2];
+    uint8_t RxChannelConfig[4][2];
     uint16_t PBStatusFrequency[2];
     uint16_t PBClientTimeout[2];
     uint16_t FTL0StatusFrequency[2];

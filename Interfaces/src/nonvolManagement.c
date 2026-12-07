@@ -19,7 +19,7 @@
 
 static const MRAMmap_t *ptr = (MRAMmap_t *) 0;
 
-char * spacecraft_mode_str[3] = {
+char *spacecraft_mode_str[3] = {
     "SAFE",
     "FILE SYSTEM",
     "SCIENCE"
@@ -29,306 +29,269 @@ SpacecraftMode_t getSpacecraftMode() {
     return (SpacecraftMode_t)spacecraftMode;
 }
 
-char * getSpacecraftModeStr() {
+char *getSpacecraftModeStr() {
     return spacecraft_mode_str[getSpacecraftMode()];
 }
 
 void setSpacecraftMode(SpacecraftMode_t m) {
     WriteMRAMSpacecraftMode(m);
-    spacecraftMode = m; // cache this in memory so we do not have to read it from MRAM every time
+    // cache this in memory so we do not have to read it from MRAM every time.
+    spacecraftMode = m;
 }
 
 SpacecraftMode_t getLastSpacecraftMode() {
     return (SpacecraftMode_t)lastSpacecraftMode;
 }
 
-char * getLastSpacecraftModeStr() {
+char *getLastSpacecraftModeStr() {
     return spacecraft_mode_str[getLastSpacecraftMode()];
 }
 
 void setLastSpacecraftMode(SpacecraftMode_t m) {
     WriteMRAMLastSpacecraftMode(m);
-    lastSpacecraftMode = m; // cache this in memory so we do not have to read it from MRAM every time
-}
-
-void EncodeUint32(uint32_t number,uint32_t *data){
-    data[0] = number;
-    data[1] = ~number;
-}
-uint32_t DecodeUint32(uint32_t *data,uint32_t defaultVal){
-    if(data[0] == ~data[1])return data[0];
-    // Ok, we have an error.  Start from 0.
-    return defaultVal;
-}
-
-void EncodeUint16(uint16_t number,uint16_t *data){
-    data[0] = number;
-    data[1] = ~number;
-}
-uint16_t DecodeUint16(uint16_t *data,int failret){
-    if(data[0] == (uint16_t)(~data[1]))return data[0];
-    return failret;
-}
-
-void EncodeUint8(uint8_t number,uint8_t *data){
-    data[0] = number;
-    data[1] = ~number;
-}
-uint8_t DecodeUint8(uint8_t *data,int failret){
-    if(data[0] == (uint8_t)(~data[1]))return data[0];
-    return failret;
-}
-
-//===========================
-bool GetBooleanVal(uint8_t *data){
-    int safeCount=0;
-    if ((data[0] & 0xf)==0xf) {
-        safeCount++;
-    }
-    if ((data[0] & 0xf0)==0xf0) {
-        safeCount++;
-    }
-    if ((data[1] & 0xf)==0xf) {
-        safeCount++;
-    }
-    if ((data[1] & 0xf0)==0xf0) {
-        safeCount++;
-    }
-    return (safeCount > 2);  /* If at least three entries agree that we are in safe mode, we are */
-}
-void SetBooleanVal(bool bit,uint8_t *data){
-    if(bit){
-        data[0] = 0xff;
-        data[1] = 0xff;
-    } else {
-        data[0] = 0;
-        data[0] = 0;
-    }
+    // cache this in memory so we do not have to read it from MRAM every time.
+    lastSpacecraftMode = m;
 }
 /*
- * Here is where we read and write the non-boolean values.  Start out with some macros since the code
- * for reading and writing each state value is nearly identical.
+ * Here is where we read and write the non-boolean values.  Start out
+ * with some macros since the code for reading and writing each state
+ * value is nearly identical.
+ *
+ * The values are stored in a pair, one inverted, and then compared on
+ * return.  This should catch bit flips more easily.
  */
-
-#define WRITE_UINT32(field,value) \
-    bool NVstat;\
-    StateSavingMRAM_t states;\
-    NVstat = readNV(&states, sizeof(StateSavingMRAM_t), NVConfigData,\
-                    (int) &(ptr->StatesInMRAM));\
-    if (NVstat == FALSE)\
-        ReportError(MRAMread, FALSE, ReturnAddr, (int) WriteMRAMWODFreq);\
-    EncodeUint32(value,states.field);\
-    NVstat = writeNV(&states, sizeof(StateSavingMRAM_t), NVConfigData,\
-                     (int) &(ptr->StatesInMRAM));\
-    if (NVstat == FALSE)\
-        ReportError(MRAMwrite, FALSE, CharString, (int)#field);
-#define WRITE_UINT16(field,value) \
-    bool NVstat;\
-    StateSavingMRAM_t states;\
-    NVstat = readNV(&states, sizeof(StateSavingMRAM_t), NVConfigData,\
-                    (int) &(ptr->StatesInMRAM));\
-    if (NVstat == FALSE)\
-        ReportError(MRAMread, FALSE, ReturnAddr, (int) WriteMRAMWODFreq);\
-    EncodeUint16(value,states.field);\
-    NVstat = writeNV(&states, sizeof(StateSavingMRAM_t), NVConfigData,\
-                     (int) &(ptr->StatesInMRAM));\
-    if (NVstat == FALSE)\
-        ReportError(MRAMwrite, FALSE, CharString, (int)#field);
-#define WRITE_UINT8(field,value) \
-    bool NVstat;\
-    StateSavingMRAM_t states;\
-    NVstat = readNV(&states, sizeof(StateSavingMRAM_t), NVConfigData,\
-                    (int) &(ptr->StatesInMRAM));\
-    if (NVstat == FALSE)\
-        ReportError(MRAMread, FALSE, ReturnAddr, (int) WriteMRAMWODFreq);\
-    EncodeUint8(value,states.field);\
-    NVstat = writeNV(&states, sizeof(StateSavingMRAM_t), NVConfigData,\
-                     (int) &(ptr->StatesInMRAM));\
-    if (NVstat == FALSE)\
-        ReportError(MRAMwrite, FALSE, CharString, (int)#field);
-
-#define READ_UINT32(field,defaultOnFail)\
-    bool NVstat;\
-    StateSavingMRAM_t states;\
-    NVstat = readNV(&states, sizeof(StateSavingMRAM_t), NVConfigData,\
-                    (int) &(ptr->StatesInMRAM));\
-    if (NVstat == FALSE)\
-        ReportError(MRAMread, FALSE, ReturnAddr, (int)#field);\
-    return DecodeUint32(states.field,defaultOnFail);
-
-#define READ_UINT16(field,defaultOnFail)\
-    { bool NVstat;\
-    StateSavingMRAM_t states;\
-    NVstat = readNV(&states, sizeof(StateSavingMRAM_t), NVConfigData,\
-                    (int) &(ptr->StatesInMRAM));\
-    if (NVstat == FALSE)\
-        ReportError(MRAMread, FALSE, ReturnAddr, (int)#field);\
-    return DecodeUint16(states.field,defaultOnFail);}
-
-#define READ_UINT16_TYPE(field,defaultOnFail,retType)\
-    bool NVstat;\
-    StateSavingMRAM_t states;\
-    NVstat = readNV(&states, sizeof(StateSavingMRAM_t), NVConfigData,\
-                    (int) &(ptr->StatesInMRAM));\
-    if (NVstat == FALSE)\
-        ReportError(MRAMread, FALSE, ReturnAddr, (int)#field);\
-    return (retType)DecodeUint16(states.field,defaultOnFail)
-
-#define READ_UINT8(field,defaultOnFail)\
-    { bool NVstat;\
-    StateSavingMRAM_t states;\
-    NVstat = readNV(&states, sizeof(StateSavingMRAM_t), NVConfigData,\
-                    (int) &(ptr->StatesInMRAM));\
-    if (NVstat == FALSE)\
-        ReportError(MRAMread, FALSE, ReturnAddr, (int)#field);\
-    return DecodeUint8(states.field,defaultOnFail);}
-
-
-void WriteMRAMWODFreq(uint16_t freq){
-    WRITE_UINT16(WODFrequency,freq);
+#define WRITE_FIELD(datatype, field, index, newval)                     \
+{                                                                       \
+    bool NVstat;                                                        \
+    datatype value[2];                                                  \
+    size_t offset = offsetof(MRAMmap_t, StatesInMRAM.field);            \
+                                                                        \
+    offset += (index) * sizeof(value);                                  \
+    NVstat = readNV(value, 2 * sizeof(value), NVConfigData, offset);    \
+    if (NVstat == FALSE)                                                \
+        ReportError(MRAMread, FALSE, CharString, (int)#field);          \
+    value[0] = (newval);                                                \
+    value[1] = ~(newval);                                               \
+    NVstat = writeNV(value, 2 * sizeof(value), NVConfigData, offset);   \
+    if (NVstat == FALSE)                                                \
+        ReportError(MRAMwrite, FALSE, CharString, (int)#field);         \
 }
 
-uint16_t ReadMRAMWODFreq(void){
-    READ_UINT16(WODFrequency,TAC_TIMER_SAVE_WOD_PERIOD_SECONDS);
+#define WRITE_UINT32(field, value) WRITE_FIELD(uint32_t, field, 0, value)
+#define WRITE_UINT32_ARRAY(field, idx, value) WRITE_FIELD(uint32_t, field, \
+                                                          idx, value)
+#define WRITE_UINT16(field, value) WRITE_FIELD(uint16_t, field, 0, value)
+#define WRITE_UINT8(field, value) WRITE_FIELD(uint8_t, field, 0, value)
+#define WRITE_UINT8_ARRAY(field, idx, value) WRITE_FIELD(uint8_t, field, \
+                                                         idx, value)
+
+#define READ_FIELD(datatype, field, index, defaultOnFail, rettype)      \
+({                                                                  \
+    bool NVstat;                                                        \
+    datatype value[2];                                                  \
+    size_t offset = offsetof(MRAMmap_t, StatesInMRAM.field);            \
+                                                                        \
+    offset += index * sizeof(value);                                    \
+    NVstat = readNV(value, 2 * sizeof(value), NVConfigData, offset);    \
+    if (NVstat == FALSE) {                                              \
+        ReportError(MRAMread, FALSE, CharString, (int)#field);          \
+        return defaultOnFail;                                           \
+    }                                                                   \
+    if (value[0] != (datatype) ~value[1])                               \
+        return defaultOnFail;                                           \
+    (rettype) value[0];                                          \
+})
+
+#define READ_UINT32(field, defOnFail) READ_FIELD(uint32_t, field, 0,    \
+                                                 defOnFail, uint32_t)
+#define READ_UINT32_ARRAY(field, idx, defOnFail) READ_FIELD(uint32_t, field, \
+                                                            idx, defOnFail, \
+                                                            uint32_t)
+#define READ_UINT16(field, defOnFail) READ_FIELD(uint16_t, field, 0,    \
+                                                 defOnFail, uint16_t)
+#define READ_UINT8(field, defOnFail) READ_FIELD(uint8_t, field, 0, defOnFail, \
+                                                uint8_t)
+#define READ_UINT8_RANGE(field, defOnFail, min, max)                    \
+({                                                                      \
+    uint8_t val = READ_UINT8(field, defOnFail);                         \
+                                                                        \
+    if ((min > 0 && val < min) || val > max)                            \
+        val = defOnFail;                                                \
+    val;                                                                \
+})
+
+#define READ_UINT8_ARRAY(field, idx, defOnFail) READ_FIELD(uint8_t, field, \
+                                                           idx, defOnFail, \
+                                                           uint8_t)
+
+void WriteMRAMWODFreq(uint16_t freq)
+{
+    WRITE_UINT16(WODFrequency, freq);
+}
+uint16_t ReadMRAMWODFreq(void)
+{
+    return READ_UINT16(WODFrequency, TAC_TIMER_SAVE_WOD_PERIOD_SECONDS);
 }
 
-void WriteMRAMErrWODFreq(uint16_t freq){
-    WRITE_UINT16(ErrWODFrequency,freq);
+void WriteMRAMErrWODFreq(uint16_t freq)
+{
+    WRITE_UINT16(ErrWODFrequency, freq);
+}
+uint16_t ReadMRAMErrWODFreq(void)
+{
+    return READ_UINT16(ErrWODFrequency, TAC_TIMER_SAVE_ERRWOD_PERIOD_SECONDS);
 }
 
-uint16_t ReadMRAMErrWODFreq(void){
-    READ_UINT16(ErrWODFrequency,TAC_TIMER_SAVE_ERRWOD_PERIOD_SECONDS);
+void WriteMRAMWODMaxFileSize4kBlocks(uint8_t size)
+{
+    WRITE_UINT8(WODMaxFileSize4kBlocks, size);
 }
-void WriteMRAMWODMaxFileSize4kBlocks(uint8_t size){
-    WRITE_UINT8(WODMaxFileSize4kBlocks,size);
-}
-
-uint8_t ReadMRAMWODMaxFileSize4kBlocks(void){
-    READ_UINT8(WODMaxFileSize4kBlocks,TAC_FILE_SIZE_TO_ROLL_WOD_4K_BLOCKS);
-}
-void WriteMRAMErrWODMaxFileSize4kBlocks(uint8_t size){
-    WRITE_UINT8(ERRWODMaxFileSize4kBlocks,size);
+uint8_t ReadMRAMWODMaxFileSize4kBlocks(void)
+{
+    return READ_UINT8(WODMaxFileSize4kBlocks,
+                      TAC_FILE_SIZE_TO_ROLL_WOD_4K_BLOCKS);
 }
 
-uint8_t ReadMRAMErrWODMaxFileSize4kBlocks(void){
-    READ_UINT8(ERRWODMaxFileSize4kBlocks,TAC_FILE_SIZE_TO_ROLL_ERRWOD_4K_BLOCKS);
+void WriteMRAMErrWODMaxFileSize4kBlocks(uint8_t size)
+{
+    WRITE_UINT8(ERRWODMaxFileSize4kBlocks, size);
 }
-void WriteMRAMResets(uint16_t resets){
-    WRITE_UINT16(NumberOfResets,resets);
-}
-
-uint16_t ReadMRAMResets(void){
-    READ_UINT16(NumberOfResets,1010);
-}
-
-void WriteMRAMTimestampResets(uint16_t epoch){
-    WRITE_UINT16(TimestampResets,epoch);
+uint8_t ReadMRAMErrWODMaxFileSize4kBlocks(void)
+{
+    return READ_UINT8(ERRWODMaxFileSize4kBlocks,
+               TAC_FILE_SIZE_TO_ROLL_ERRWOD_4K_BLOCKS);
 }
 
-uint16_t ReadMRAMTimestampResets(void){
-    READ_UINT16(TimestampResets,1010);
+void WriteMRAMResets(uint16_t resets)
+{
+    WRITE_UINT16(NumberOfResets, resets);
+}
+uint16_t ReadMRAMResets(void)
+{
+    return READ_UINT16(NumberOfResets, 1010);
 }
 
-void WriteMinMaxResetSeconds(uint32_t seconds){
-    WRITE_UINT32(MinMaxResetTimeSecs,seconds)
+void WriteMRAMTimestampResets(uint16_t epoch)
+{
+    WRITE_UINT16(TimestampResets, epoch);
 }
-uint32_t ReadMinMaxResetSeconds(void){
-    READ_UINT32(MinMaxResetTimeSecs,0xffffffff)
-}
-void WriteMinMaxResetEpoch(uint16_t epoch){
-    WRITE_UINT16(MinMaxResetTimeEpoch,epoch)
-}
-uint32_t ReadMinMaxResetEpoch(void){
-    READ_UINT16(MinMaxResetTimeEpoch,0xffff)
+uint16_t ReadMRAMTimestampResets(void)
+{
+    return READ_UINT16(TimestampResets, 1010);
 }
 
-void WriteMRAMEnterAutosafe(uint16_t value){
-    WRITE_UINT16(AutoSafeEnter,value);
+void WriteMinMaxResetSeconds(uint32_t seconds)
+{
+    WRITE_UINT32(MinMaxResetTimeSecs, seconds)
+}
+uint32_t ReadMinMaxResetSeconds(void)
+{
+    return READ_UINT32(MinMaxResetTimeSecs, 0xffffffff);
 }
 
-uint16_t ReadMRAMEnterAutosafe(void){
-    READ_UINT16(AutoSafeEnter,DEFAULT_AUTOSAFE_INTO);
+void WriteMinMaxResetEpoch(uint16_t epoch)
+{
+    WRITE_UINT16(MinMaxResetTimeEpoch, epoch)
 }
-void WriteMRAMExitAutosafe(uint16_t value){
-    WRITE_UINT16(AutoSafeExit,value);
-}
-
-uint16_t ReadMRAMExitAutosafe(void){
-    READ_UINT16(AutoSafeExit,DEFAULT_AUTOSAFE_OUTOF);
+uint32_t ReadMinMaxResetEpoch(void)
+{
+    return READ_UINT16(MinMaxResetTimeEpoch, 0xffff);
 }
 
-
-
-void WriteMRAMBoolState(int index,bool newState){
-
-    /*
-     * Write a boolean into the MRAM state section
-     */
-     bool NVstat;
-    StateSavingMRAM_t states;
-    NVstat = readNV(&states, sizeof(StateSavingMRAM_t), NVConfigData,
-                    (int) &(ptr->StatesInMRAM));
-    if (!NVstat)
-        ReportError(MRAMread, FALSE, ReturnAddr, (int) WriteMRAMBoolState);
-    SetBooleanVal(newState,states.NonVolatileStates[index]);
-    NVstat = writeNV(&states, sizeof(StateSavingMRAM_t), NVConfigData,
-                     (int) &(ptr->StatesInMRAM));
-    if (NVstat == FALSE)
-        ReportError(MRAMwrite, FALSE, ReturnAddr, (int) WriteMRAMBoolState);
+void WriteMRAMEnterAutosafe(uint16_t enter_autosafe)
+{
+    WRITE_UINT16(AutoSafeEnter, enter_autosafe);
 }
-void WriteMRAM2BoolState(int index1,bool state1,int index2,bool state2){
-
-    /*
-     * Write a boolean into the MRAM state section
-     */
-     bool NVstat;
-    StateSavingMRAM_t states;
-    // Read in all the states block
-    NVstat = readNV(&states, sizeof(StateSavingMRAM_t), NVConfigData,
-                    (int) &(ptr->StatesInMRAM));
-    if (!NVstat) ReportError(MRAMread, FALSE, ReturnAddr, (int) WriteMRAMBoolState);
-    // Now set the new values in that block
-    SetBooleanVal(state1,states.NonVolatileStates[index1]);
-    SetBooleanVal(state2,states.NonVolatileStates[index2]);
-    // And write them back
-    NVstat = writeNV(&states, sizeof(StateSavingMRAM_t), NVConfigData,
-                     (int) &(ptr->StatesInMRAM));
-    if (NVstat == FALSE)
-        ReportError(MRAMwrite, FALSE, ReturnAddr, (int) WriteMRAMBoolState);
+uint16_t ReadMRAMEnterAutosafe(void)
+{
+    return READ_UINT16(AutoSafeEnter, DEFAULT_AUTOSAFE_INTO);
 }
-bool ReadMRAMBoolState(int index){
+
+void WriteMRAMExitAutosafe(uint16_t exit_autosafe)
+{
+    WRITE_UINT16(AutoSafeExit, exit_autosafe);
+}
+uint16_t ReadMRAMExitAutosafe(void)
+{
+    return READ_UINT16(AutoSafeExit, DEFAULT_AUTOSAFE_OUTOF);
+}
+
+void WriteMRAMBoolState(int index, bool newState)
+{
+    uint8_t val = newState ? 0xff : 0;
     bool NVstat;
-    StateSavingMRAM_t safemode;
-    NVstat = readNV(&safemode, sizeof(StateSavingMRAM_t), NVConfigData,
-                    (int) &(ptr->StatesInMRAM));
+    uint8_t value[2] = { val, val };
+    size_t offset = offsetof(MRAMmap_t, StatesInMRAM.NonVolatileStates);
+
+    offset += index * sizeof(value);
+    NVstat = writeNV(value, 2 * sizeof(value), NVConfigData, offset);
     if (NVstat == FALSE)
-        ReportError(MRAMread, FALSE, ReturnAddr, (int) ReadMRAMBoolState);
-
-    return GetBooleanVal(safemode.NonVolatileStates[index]);
+        ReportError(MRAMwrite, FALSE, CharString, (int)"NonVolatileStates");
 }
 
-void WriteMRAMSecondsOnOrbit(uint32_t seconds){
-    WRITE_UINT32(TimeSinceFirstBoot,seconds);
-}
-uint32_t ReadMRAMSecondsOnOrbit(void){
-    READ_UINT32(TimeSinceFirstBoot,0x7FFFFFF);
-}
-void WriteMRAMCountdownAfterRelease(uint32_t minutes){
-    WRITE_UINT32(PostLVTimeout,minutes);
-}
-uint32_t ReadMRAMCountdownAfterRelease(void){
-    READ_UINT32(PostLVTimeout,POST_LAUNCH_WAIT_TIME);
+bool GetBooleanVal(uint8_t *data)
+{
+    int safeCount = 0;
+
+    if ((data[0] & 0xf) == 0xf)
+        safeCount++;
+    if ((data[0] & 0xf0) == 0xf0)
+        safeCount++;
+    if ((data[1] & 0xf) == 0xf)
+        safeCount++;
+    if ((data[1] & 0xf0) == 0xf0)
+        safeCount++;
+
+    /* If at least three entries agree the value is set, then it is. */
+    return (safeCount > 2);
 }
 
-void WriteMRAMVersionNumber(void){
+bool ReadMRAMBoolState(int index)
+{
+    bool NVstat;
+    uint8_t value[2];
+    size_t offset = offsetof(MRAMmap_t, StatesInMRAM.NonVolatileStates);
+
+    offset += index * sizeof(value);
+    NVstat = readNV(value, 2 * sizeof(value), NVConfigData, offset);
+    if (NVstat == FALSE)
+        ReportError(MRAMread, FALSE, CharString, (int)"NonVolatileStates");
+
+    return GetBooleanVal(value);
+}
+
+void WriteMRAMSecondsOnOrbit(uint32_t seconds)
+{
+    WRITE_UINT32(TimeSinceFirstBoot, seconds);
+}
+uint32_t ReadMRAMSecondsOnOrbit(void)
+{
+    return READ_UINT32(TimeSinceFirstBoot, 0x7FFFFFF);
+}
+
+void WriteMRAMCountdownAfterRelease(uint32_t minutes)
+{
+    WRITE_UINT32(PostLVTimeout, minutes);
+}
+uint32_t ReadMRAMCountdownAfterRelease(void)
+{
+    return READ_UINT32(PostLVTimeout, POST_LAUNCH_WAIT_TIME);
+}
+
+void WriteMRAMVersionNumber(void)
+{
     uint32_t version = MRAM_VERSION;
+
     writeNV(&version, sizeof(uint32_t), NVConfigData,
             (int) &(ptr->MRAMVersion1));
     writeNV(&version, sizeof(uint32_t), NVConfigData,
             (int) &(ptr->MRAMVersion2));
 }
-bool CheckMRAMVersionNumber(void){
+
+bool CheckMRAMVersionNumber(void)
+{
     uint32_t version1,version2;
+
     readNV(&version1, sizeof(uint32_t), NVConfigData,
             (int) &(ptr->MRAMVersion1));
     readNV(&version2, sizeof(uint32_t), NVConfigData,
@@ -336,29 +299,32 @@ bool CheckMRAMVersionNumber(void){
     return (version1 == MRAM_VERSION) && (version2 == MRAM_VERSION);
 }
 
-void WriteMRAMTimeout(TimeoutType type,uint32_t seconds){
-    WRITE_UINT32(TimeoutTimes[type],seconds);
+void WriteMRAMTimeout(TimeoutType type, uint32_t seconds)
+{
+    WRITE_UINT32_ARRAY(TimeoutTimes, type, seconds);
 }
-uint32_t ReadMRAMTimeout(TimeoutType type){
-    READ_UINT32(TimeoutTimes[type],0);
+uint32_t ReadMRAMTimeout(TimeoutType type)
+{
+    return READ_UINT32_ARRAY(TimeoutTimes, type, 0);
 }
 
 void WriteMRAMFreq(uint8_t devnum, uint32_t freq)
 {
-    WRITE_UINT32(DCTFrequency[devnum], freq);
+    WRITE_UINT32_ARRAY(DCTFrequency, devnum, freq);
 }
 uint32_t ReadMRAMFreq(uint8_t devnum)
 {
-    READ_UINT32(DCTFrequency[devnum], DCT_DEFAULT_FREQ[devnum]);
+    return READ_UINT32_ARRAY(DCTFrequency, devnum, DCT_DEFAULT_FREQ[devnum]);
 }
 
 void WriteMRAMModulation(uint8_t devnum, radio_modulation mod)
 {
-    WRITE_UINT8(DCTModulation[devnum], mod);
+    WRITE_UINT8_ARRAY(DCTModulation, devnum, mod);
 }
 static uint8_t getmrammod(uint8_t devnum)
 {
-    READ_UINT8(DCTModulation[devnum], DCT_DEFAULT_MODULATION[devnum]);
+    return READ_UINT8_ARRAY(DCTModulation, devnum,
+                            DCT_DEFAULT_MODULATION[devnum]);
 }
 radio_modulation ReadMRAMModulation(uint8_t devnum)
 {
@@ -376,132 +342,141 @@ void WriteMRAMPaDAC(uint8_t val)
 
 uint8_t ReadMRAMPaDAC(void)
 {
-    READ_UINT8(DCTPaDAC, 215);
+    return READ_UINT8(DCTPaDAC, DCT_DEFAULT_PA_DAC);
 }
 
 void WriteMRAMPaPower(uint8_t val)
 {
     WRITE_UINT8(DCTPaPower, val);
 }
-
 uint8_t ReadMRAMPaPower(void)
 {
-    READ_UINT8(DCTPaPower, 5);
+    return READ_UINT8_RANGE(DCTPaPower, DCT_DEFAULT_PA_POWER, 0, 100);
 }
 
-void WriteMRAMHighestFileNumber(uint32_t id){
-    WRITE_UINT32(HighestFileNumber,id);
+void WriteMRAMHighestFileNumber(uint32_t id)
+{
+    WRITE_UINT32(HighestFileNumber, id);
+}
+uint32_t ReadMRAMHighestFileNumber(void)
+{
+    return READ_UINT32(HighestFileNumber, 0); // default to zero if corrupt
 }
 
-uint32_t ReadMRAMHighestFileNumber(void){
-    READ_UINT32(HighestFileNumber,0); // default to zero if corrupt
+void WriteMRAMPBStatusFreq(uint16_t freq)
+{
+    WRITE_UINT16(PBStatusFrequency, freq);
+}
+uint16_t ReadMRAMPBStatusFreq(void)
+{
+    return READ_UINT16(PBStatusFrequency,
+                       PB_DEFAULT_TIMER_SEND_STATUS_PERIOD_SECONDS);
 }
 
-void WriteMRAMPBStatusFreq(uint16_t freq){
-    WRITE_UINT16(PBStatusFrequency,freq);
+void WriteMRAMPBClientTimeout(uint16_t freq)
+{
+    WRITE_UINT16(PBClientTimeout, freq);
+}
+uint16_t ReadMRAMPBClientTimeout(void)
+{
+    return READ_UINT16(PBClientTimeout, PB_CLIENT_TIMEOUT_SECONDS);
 }
 
-uint16_t ReadMRAMPBStatusFreq(void){
-    READ_UINT16(PBStatusFrequency,PB_DEFAULT_TIMER_SEND_STATUS_PERIOD_SECONDS);
+void WriteMRAMFTL0StatusFreq(uint16_t freq)
+{
+    WRITE_UINT16(FTL0StatusFrequency, freq);
+}
+uint16_t ReadMRAMFTL0StatusFreq(void)
+{
+    return READ_UINT16(FTL0StatusFrequency,
+                       UPLINK_DEFAULT_TIMER_SEND_STATUS_PERIOD_SECONDS);
 }
 
-void WriteMRAMPBClientTimeout(uint16_t freq){
-    WRITE_UINT16(PBClientTimeout,freq);
+void WriteMRAMFTL0MaxFileAgeInDays(uint8_t freq)
+{
+    WRITE_UINT8(FTL0UploadFileMaxAgeInDays, freq);
+}
+uint16_t ReadMRAMFTL0MaxFileAgeInDays(void)
+{
+    return READ_UINT8(FTL0UploadFileMaxAgeInDays,
+                      FTL0_DEFAULT_MAX_UPLOAD_RECORD_AGE_IN_DAYS);
 }
 
-uint16_t ReadMRAMPBClientTimeout(void){
-    READ_UINT16(PBClientTimeout,PB_CLIENT_TIMEOUT_SECONDS);
+void WriteMRAMTelemFreq(uint16_t freq)
+{
+    WRITE_UINT16(TelemFrequency, freq);
+}
+uint16_t ReadMRAMTelemFreq(void) {
+    return READ_UINT16(TelemFrequency, TAC_TIMER_SEND_TELEMETRY_PERIOD_SECONDS);
 }
 
-void WriteMRAMFTL0StatusFreq(uint16_t freq){
-    WRITE_UINT16(FTL0StatusFrequency,freq);
+void WriteMRAMTimeFreq(uint16_t freq)
+{
+    WRITE_UINT16(TimeFrequency, freq);
+}
+uint16_t ReadMRAMTimeFreq(void)
+{
+    return READ_UINT16(TimeFrequency, TAC_TIMER_SEND_TIME_PERIOD_SECONDS);
 }
 
-uint16_t ReadMRAMFTL0StatusFreq(void){
-    READ_UINT16(FTL0StatusFrequency,UPLINK_DEFAULT_TIMER_SEND_STATUS_PERIOD_SECONDS);
+void WriteMRAMExpFreq(uint16_t freq)
+{
+    WRITE_UINT16(EXPFrequency, freq);
 }
-void WriteMRAMFTL0MaxFileAgeInDays(uint8_t freq){
-    WRITE_UINT8(FTL0UploadFileMaxAgeInDays,freq);
-}
-
-uint16_t ReadMRAMFTL0MaxFileAgeInDays(void){
-    READ_UINT8(FTL0UploadFileMaxAgeInDays,FTL0_DEFAULT_MAX_UPLOAD_RECORD_AGE_IN_DAYS);
+uint16_t ReadMRAMExpFreq(void)
+{
+    return READ_UINT16(EXPFrequency, TAC_TIMER_SEND_EXP_PERIOD_SECONDS);
 }
 
-void WriteMRAMTelemFreq(uint16_t freq){
-    WRITE_UINT16(TelemFrequency,freq);
+void WriteMRAMExpMaxFileSize4kBlocks(uint8_t size)
+{
+    WRITE_UINT8(EXPMaxFileSize4kBlocks, size);
+}
+uint8_t ReadMRAMExpMaxFileSize4kBlocks(void)
+{
+    return READ_UINT8(EXPMaxFileSize4kBlocks,
+                      TAC_FILE_SIZE_TO_ROLL_EXP_4K_BLOCKS);
 }
 
-uint16_t ReadMRAMTelemFreq(void){
-    READ_UINT16(TelemFrequency,TAC_TIMER_SEND_TELEMETRY_PERIOD_SECONDS);
+void WriteMRAMSpacecraftMode(uint8_t size)
+{
+    WRITE_UINT8(SpacecraftMode, size);
+}
+uint8_t ReadMRAMSpacecraftMode(void)
+{
+    return READ_UINT8_RANGE(SpacecraftMode, SpacecraftSafeMode,
+                            0, MaxSpacecraftModes - 1);
 }
 
-void WriteMRAMTimeFreq(uint16_t freq){
-    WRITE_UINT16(TimeFrequency,freq);
+void WriteMRAMLastSpacecraftMode(uint8_t size)
+{
+    WRITE_UINT8(LastSpacecraftMode, size);
+}
+uint8_t ReadMRAMLastSpacecraftMode(void)
+{
+    return READ_UINT8_RANGE(LastSpacecraftMode, SpacecraftSafeMode,
+                            0, MaxSpacecraftModes - 1);
 }
 
-uint16_t ReadMRAMTimeFreq(void){
-    READ_UINT16(TimeFrequency,TAC_TIMER_SEND_TIME_PERIOD_SECONDS);
+void WriteMRAMReceiverConfig(uint8_t rxNum, uint8_t val)
+{
+    WRITE_UINT8_ARRAY(RxChannelConfig, rxNum, val);
 }
-
-void WriteMRAMExpFreq(uint16_t freq){
-    WRITE_UINT16(EXPFrequency,freq);
-}
-
-uint16_t ReadMRAMExpFreq(void){
-    READ_UINT16(EXPFrequency,TAC_TIMER_SEND_EXP_PERIOD_SECONDS);
-}
-void WriteMRAMExpMaxFileSize4kBlocks(uint8_t size){
-    WRITE_UINT8(EXPMaxFileSize4kBlocks,size);
-}
-
-uint8_t ReadMRAMExpMaxFileSize4kBlocks(void){
-    READ_UINT8(EXPMaxFileSize4kBlocks,TAC_FILE_SIZE_TO_ROLL_EXP_4K_BLOCKS);
-}
-
-void WriteMRAMSpacecraftMode(uint8_t size){
-    WRITE_UINT8(SpacecraftMode,size);
-}
-
-uint8_t ReadMRAMSpacecraftMode(void){
-    READ_UINT8(SpacecraftMode,SpacecraftSafeMode);
-}
-
-void WriteMRAMLastSpacecraftMode(uint8_t size){
-    WRITE_UINT8(LastSpacecraftMode,size);
-}
-
-uint8_t ReadMRAMLastSpacecraftMode(void){
-    READ_UINT8(LastSpacecraftMode,SpacecraftSafeMode);
-}
-
-void WriteMRAMReceiverConfig(uint8_t rxNum,uint8_t val){
-    writeNV(&val, sizeof(uint8_t), NVConfigData,
-                (int) &(ptr->StatesInMRAM.RxChannelConfig[rxNum][0]));
-    writeNV(&val, sizeof(uint8_t), NVConfigData,
-                (int) &(ptr->StatesInMRAM.RxChannelConfig[rxNum][1]));
- }
-
-uint8_t ReadMRAMReceiverConfig(uint8_t rxNum){
-    uint8_t val1, val2;
-    readNV(&val1, sizeof(uint8_t), NVConfigData,
-            (int) &(ptr->StatesInMRAM.RxChannelConfig[rxNum][0]));
-    readNV(&val2, sizeof(uint8_t), NVConfigData,
-            (int) &(ptr->StatesInMRAM.RxChannelConfig[rxNum][1]));
-    if (val1 == val2)
-        return val1;
-    else
-        return DCT_DEFAULT_MODE[rxNum];
+uint8_t ReadMRAMReceiverConfig(uint8_t rxNum)
+{
+    return READ_UINT8_ARRAY(RxChannelConfig, rxNum, DCT_DEFAULT_MODE[rxNum]);
 }
 
 /*
  * Those are all the read/write routines for the MRAM.  Below are the initialization routines
  */
 
-void SetupMRAMStates() {
+void SetupMRAMStates(void)
+{
     /*
-     * These are initialized by preflight init.  That means that these values are the ones
-     * that are in MRAM when we first power up in orbit.
+     * These are initialized by preflight init.  That means that these
+     * values are the ones that are in MRAM when we first power up in
+     * orbit.
      */
     int i;
 
@@ -511,8 +486,8 @@ void SetupMRAMStates() {
     WriteMRAMBoolState(StateCommandReceived,false);
     WriteMRAMBoolState(StatePbEnabled,false);
     WriteMRAMBoolState(StateCommandTimeCheck,false);
-    WriteMRAMBoolState(StateTransmitInhibit,false); // This is if the FCC orders a shutdown
-    WriteMRAMBoolState(StateNormalRfPowerLevel,false); //False is low power
+    WriteMRAMBoolState(StateTransmitInhibit,false); // If the FCC orders a shutdown
+    WriteMRAMBoolState(StateNormalRfPowerLevel,false); // False is low power
     WriteMRAMBoolState(StateSafeRfPowerLevel,false);
 #ifdef UNDEFINE_BEFORE_FLIGHT
     /*
@@ -538,7 +513,12 @@ void SetupMRAMStates() {
     WriteMRAMEnterAutosafe(DEFAULT_AUTOSAFE_INTO);
     WriteMRAMExitAutosafe(DEFAULT_AUTOSAFE_OUTOF);
 
-    WriteMRAMHighestFileNumber(0);  // Start the file system at file 1, so the highest file number is zero.  File Id 0 is reserved and sent when a station does not have a file to upload.
+    /*
+     * Start the file system at file 1, so the highest file number is
+     * zero.  File Id 0 is reserved and sent when a station does not
+     * have a file to upload.
+     */
+    WriteMRAMHighestFileNumber(0);
     WriteMRAMPBStatusFreq(PB_DEFAULT_TIMER_SEND_STATUS_PERIOD_SECONDS);
     WriteMRAMPBClientTimeout(PB_CLIENT_TIMEOUT_SECONDS);
     WriteMRAMFTL0StatusFreq(UPLINK_DEFAULT_TIMER_SEND_STATUS_PERIOD_SECONDS);
@@ -553,10 +533,17 @@ void SetupMRAMStates() {
     for(i = 0; i < NUM_CHANNELS; i++)
         WriteMRAMModulation(i, DCT_DEFAULT_MODULATION[i]);
 
-    /* ##### These are like 'set internal schedule' but sets relative to startup, not to current time */
-    // TODO - these are written here but it seems that the MRAM read routines are never called and these are not legacy code...
+    /*
+     * ##### These are like 'set internal schedule' but sets relative
+             to startup, not to current time.
+     */
+    /*
+     * TODO - these are written here but it seems that the MRAM read
+     * routines are never called and these are not legacy code...
+     */
     WriteMRAMTimeout(NoCommandTimeout,NO_COMMAND_TIMEOUT);
-    WriteMRAMTimeout(NoTimeCommandTimeout,TIMEOUT_NONE); /* We start out with time turned off, so there is no timeout */
+    /* We start out with time turned off, so there is no timeout */
+    WriteMRAMTimeout(NoTimeCommandTimeout,TIMEOUT_NONE);
     WriteMRAMTimeout(MinMaxResetTimeout,MIN_MAX_CLEAR_SECONDS);
     WriteMRAMCountdownAfterRelease(POST_LAUNCH_WAIT_TIME);
 
@@ -568,39 +555,6 @@ void SetupMRAMStates() {
 
     /* ##### End block of legacy variables that are not currently used. */
 }
-
-// compute an updated MRAM CRC and update in place
-bool updateCRC(uint32_t address, uint32_t size) {
-    uint32_t w = (size / 4) - 1; // number of 32-bit data words
-    uint32_t datum; // data word read from MRAM
-    uint32_t result; // CRC result
-    bool NVstat;
-    bool returnCode = TRUE;
-
-    //CRC_ResetDR(); // reset the CRC generator
-    // read the data area word-by-word while calculating the CRC
-    while (w > 0) {
-        // read a data word from MRAM
-        NVstat = readNV(&datum, 4, NVConfigData, address);
-        if (NVstat == FALSE) {
-            ReportError(MRAMread, FALSE, ReturnAddr, (int) updateCRC); // NVread service failure, TODO - should this be the MRAMCrc error code vs MRAMread?  Does it matter?
-            returnCode = FALSE;
-        }
-        //todo: Calculate
-        //result = CRC_CalcCRC(datum); // update the CRC
-        --w;
-        address += 4; // next 32-bit word
-    }
-
-    // now write the result into MRAM
-    NVstat = writeNV(&result, 4, NVConfigData, address);
-    if (NVstat == FALSE) {
-        ReportError(MRAMwrite, FALSE, ReturnAddr, (int) updateCRC); // NVwrite service failure
-        returnCode = FALSE;
-    }
-    return (returnCode);
-}
-
 
 void IHUInitSaved(void){
     /*
@@ -619,7 +573,8 @@ void IHUInitSaved(void){
 /**
  * This initializes the MRAM values that we want to setup ready for flight
  */
-int SetupMRAM(void){
+int SetupMRAM(void)
+{
     uint32_t size = getSizeNV(NVConfigData); /* Will initialize. */
 
     if (red_umount("/") == -1) {

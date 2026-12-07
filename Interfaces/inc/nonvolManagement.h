@@ -24,7 +24,6 @@ bool SetupMRAMWOD(void);
 
 bool ReadMRAMBoolState(int index);
 void WriteMRAMBoolState(int index,bool state);
-void WriteMRAM2BoolState(int index1,bool state1,int index2,bool state2);
 
 void WriteMRAMWODFreq(uint16_t freq);
 uint16_t ReadMRAMWODFreq(void);
