@@ -105,13 +105,13 @@ bool writeEnableMRAM(int mramNum)
     retVal = SPISendCommand(MRAM_Devices[mramNum], command.word,
                           1, NULL, 0, NULL, 0);
     if (MRAMMfgId[mramNum] == MRAM_MFG_ID_AVALANCHE) {
-	/* Nothing to do here, it's already set up. */
+        /* Nothing to do here, it's already set up. */
     } else {
-	/* These are default values, may or may not work. */
-	status = readMRAMStatus(mramNum) & MRAM_STATUS_ADDR_MASK;
-	status |= MRAM_STATUS_WEL;  // Pay attention to write enable bits
-	status &= ~MRAM_STATUS_WPROT; // Clear the write protect bits
-	writeMRAMStatus(mramNum, status);
+        /* These are default values, may or may not work. */
+        status = readMRAMStatus(mramNum) & MRAM_STATUS_ADDR_MASK;
+        status |= MRAM_STATUS_WEL;  // Pay attention to write enable bits
+        status &= ~MRAM_STATUS_WPROT; // Clear the write protect bits
+        writeMRAMStatus(mramNum, status);
     }
     return retVal;
 }
@@ -353,7 +353,7 @@ int getMRAMSize(int mramNum)
     getMRAMMfgId(mramNum, dev);
 
     if (MRAMMfgId[mramNum] == MRAM_MFG_ID_AVALANCHE)
-	setupAvalancheMRAM(mramNum, dev);
+        setupAvalancheMRAM(mramNum, dev);
 
     writeEnableMRAM(mramNum);
 
@@ -388,7 +388,7 @@ int getMRAMSize(int mramNum)
         } else {
             //printf("mram%d: Address 0 is unchanged writing to addr %x\n",
             //       dev, testAddr);
-	    //Restore the test address value
+            //Restore the test address value
             writeMRAMWord(dev, testAddr, saveValTest);
         }
     }
@@ -464,15 +464,18 @@ int getMRAMAddressSize(){
     return MRAMAddressBytes; // This will be a constant if UNDEFINE_BEFORE_FLIGHT is undefined
 #endif
 }
+
 int initMRAM(bool newDevice)
 {
-    // Initialize status register to 0 so there are no memory banks write protected
+    // Initialize status register to 0 so there are no memory banks
+    // write protected
     int i, size;
 
     /*
-     * Do we need to re-initialize?  newDevice means that we will recalculate the address size and
-     * length even if the numberOfMRAMs has been already written.  (This is for "init new device"
-     * for example.
+     * Do we need to re-initialize?  newDevice means that we will
+     * recalculate the address size and length even if the
+     * numberOfMRAMs has been already written.  (This is for "init new
+     * device" for example.
      */
     if ((!newDevice) && (numberOfMRAMs!=0))
         return totalMRAMSize;
@@ -506,10 +509,11 @@ int initMRAM(bool newDevice)
 bool testMRAM(int size)
 {
     // Size is bytes words
-    int addr,i,startTime;
-    bool ok=true,testOk=true;
+    int addr, i, startTime;
+    bool ok = true,testOk = true;
     int valBase = xTaskGetTickCount();
-    uint32_t write[32],read[32];
+    uint32_t write[32], read[32];
+
     printf("Testing with read/write size =");
     switch (size){
     case 4:
@@ -525,49 +529,59 @@ bool testMRAM(int size)
         printf(" %d bytes (defaulted)",size);
     }
     printf(", random value base is 0x%x\n",valBase);
-    startTime = getSeconds();
-    for(i=0;i<(size/4);i++){
-        write[i] = valBase+(i*4); // Put in the byte address of the word plus valbase.
-    }
-    for(addr=0;ok;addr+=size){ // Each loop is 1KByte
-        if(addr % (1024*16) == 0){
-            printf("Write starting at %dKB\n",addr/1024);
-        }
-        ok=writeNV(&write,size,NVEntireMRAM,addr);
-        if(!ok)break;
-        ok&=readNV(&read,size,NVEntireMRAM,0);
-        if(read[0] != valBase){
-            printf("Addr 0 got overwritten\n");
-            testOk=false;
-        }
-        for(i=0;i<size/4;i++){
-            write[i] += size; // Put in the address of the next set of words plus valbase.
-        }
 
+    startTime = getSeconds();
+    for (i = 0; i < size / 4; i++)
+        // Put in the byte address of the word plus valbase.
+        write[i] = valBase + (i * 4);
+
+    // Each loop is 1KByte
+    printf("MRAM size = %uMB\n", totalMRAMSize / 1024);
+    for (addr = 0; ok && addr < totalMRAMSize; addr += size) {
+        if (addr % (1024 * 16) == 0)
+            printf("Write starting at %dKB\n", addr / 1024);
+        ok = writeNV(&write, size, NVEntireMRAM, addr);
+        if (!ok)
+            break;
+
+        ok &= readNV(&read, size, NVEntireMRAM, 0);
+        if (read[0] != valBase){
+            printf("Addr 0 got overwritten\n");
+            testOk = false;
+        }
+        for (i = 0; i < size / 4; i++)
+            // Put in the address of the next set of words plus valbase.
+            write[i] += size;
     }
-    ok=true;
-    for(i=0;i<(size/4);i++){
-        write[i] = valBase+(i*4); // Put in the byte address of the word plus valbase.
+
+    ok = true;
+    for (i = 0; i < size / 4; i++) {
+         // Put in the byte address of the word plus valbase.
+        write[i] = valBase + (i * 4);
     }
-    for(addr=0;ok;addr+=size){ // Each loop is 1KByte
-        if(addr % (1024*16) == 0){
+    // Each loop is 1KByte
+    for (addr = 0; ok && addr < totalMRAMSize; addr += size) {
+        if(addr % (1024 * 16) == 0){
             printf("Read starting at %dKB\n",addr/1024);
         }
-       ok=readNV(&read,size,NVEntireMRAM,addr);
-        if(!ok)break;
-        for(i=0;i<(size/4);i++){
-            if(read[i] != write[i]){
-                printf("At address %x, read %x, not %x\n",addr+i*4,read[i],write[i]);
-                testOk=false;
+        ok = readNV(&read, size, NVEntireMRAM, addr);
+        if (!ok)
+            break;
+        for (i = 0; i < size / 4; i++) {
+            if (read[i] != write[i]) {
+                printf("At address %x, read %x, not %x\n",
+                       addr + i * 4, read[i], write[i]);
+                testOk = false;
             }
-            write[i] += size; // Put in the address of the next set of words plus valbase.
+            // Put in the address of the next set of words plus valbase.
+            write[i] += size;
         }
     }
-    if(testOk){
+    if (testOk) {
         printf("Test is ok!  ");
     } else {
         printf("Test failed!  ");
     }
-    printf("Time is %d seconds\n",getSeconds()-startTime);
+    printf("Time is %d seconds\n", getSeconds() - startTime);
     return ok;
 }
