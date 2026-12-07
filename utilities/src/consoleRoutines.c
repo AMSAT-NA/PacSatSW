@@ -604,7 +604,7 @@ void DisplayTelemetry(uint32_t typeRequested)
         printf("  RX Modes:");
         for (i = 0; i < NUM_RX_CHANNELS; i++) {
             mod = ReadMRAMModulation(i);
-            printf(" [%d] %s", i, modulation_mod_str(mod),
+            printf(" [%d] %s%s%s", i, modulation_mod_str(mod),
                    modulation_speed_str(mod), modulation_fec_str(mod));
         }
         printf("\n  Uncommanded Seconds in Orbit=%d\n\r",
