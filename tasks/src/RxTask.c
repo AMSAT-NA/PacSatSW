@@ -155,8 +155,10 @@ portTASK_FUNCTION_PROTO(RxTask, pvParameters)
                 rssi = get_rssi(chan);
                 if (rssi > ADJ_RX_RSSI_THRESHOLD) {
                     int16_t dbm = rssi - 255;
+                    uint8_t agc = (int8_t) ax5043ReadReg(chan,
+                                                         AX5043_AGCCOUNTER);
 
-                    debug_print("RSSI-%d: %d dBm\n", chan, dbm);
+                    debug_print("RSSI-%d: %d dBm agc %d\n", chan, dbm, agc);
                 }
             }
 #endif
