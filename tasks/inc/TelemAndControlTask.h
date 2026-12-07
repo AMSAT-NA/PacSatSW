@@ -9,6 +9,7 @@
 #define TASKS_SRC_TELEMANDCONTROLTASK_H_
 
 extern bool allow_autosafe;
+extern bool disable_telem;
 extern uint16_t into_autosafe_voltage;
 extern uint16_t outof_autosafe_voltage;
 

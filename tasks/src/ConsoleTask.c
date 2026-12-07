@@ -1,4 +1,4 @@
- /*
+/*
  * ConsoleTask.c
  *
  *  Created on: Mar 4, 2019
@@ -128,6 +128,7 @@ enum {
     fsMode,
     sciMode,
     Tx,
+    Telem,
     getState,
     testLED,
     enbCanPrint,
@@ -362,6 +363,11 @@ const commandPairs debugCommands[] = {
     { "tx",
       "Simulate FCC command to turn on/off tx",
       Tx,
+      "[on|off]",
+    },
+    { "telem",
+      "Turn telementry on/off",
+      Telem,
       "[on|off]",
     },
     { "get downlink size",
@@ -1492,6 +1498,21 @@ void RealConsoleTask(void)
             }
             printf("Transmit is %s\n",
                    inhibitTransmit ? "disabled" : "enabled");
+            break;
+        }
+
+        case Telem: {
+            bool val;
+            int err = parse_bool(&afterCommand, &val);
+
+            if (!err) {
+                if (val) {
+                    disable_telem = false;
+                } else {
+                    disable_telem = true;
+                }
+            }
+            printf("telem is %s\n", disable_telem ? "off" : "on");
             break;
         }
 

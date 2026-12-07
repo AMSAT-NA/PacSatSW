@@ -64,6 +64,7 @@ typedef struct {
 bool trace_telem = false;
 bool state_autosafe = false;
 bool allow_autosafe = false;
+bool disable_telem = false;
 uint16_t into_autosafe_voltage = 0;
 uint16_t outof_autosafe_voltage = 0;
 
@@ -443,7 +444,9 @@ portTASK_FUNCTION_PROTO(TelemAndControlTask, pvParameters)
 
             case TacUpdatePbTimer:
                 if (timerPbStatus != NULL) {
-                    timerStatus = xTimerChangePeriod(timerPbStatus, SECONDS(ReadMRAMPBStatusFreq()), pdMS_TO_TICKS(100));
+                    timerStatus = xTimerChangePeriod(timerPbStatus,
+                                             SECONDS(ReadMRAMPBStatusFreq()),
+                                             pdMS_TO_TICKS(100));
                     if (timerStatus != pdPASS) {
                         ReportError(RTOSfailure, FALSE, CharString,
                                     (int)"ERROR: Failed to change PB Timer period");
@@ -551,7 +554,7 @@ portTASK_FUNCTION_PROTO(TelemAndControlTask, pvParameters)
                     }
                 }
                 break;
-	    }
+            }
         }
     }
 }
@@ -567,6 +570,8 @@ portTASK_FUNCTION_PROTO(TelemAndControlTask, pvParameters)
  */
 static void tac_pb_status_callback(TimerHandle_t xTimer)
 {
+    if (disable_telem)
+        return;
     statusMsg.MsgType = TacSendPbStatus;
     NotifyInterTaskFromISR(ToTelemetryAndControl, &statusMsg);
 }
@@ -580,6 +585,8 @@ static void tac_pb_status_callback(TimerHandle_t xTimer)
  */
 static void tac_ftl0_status_callback(TimerHandle_t xTimer)
 {
+    if (disable_telem)
+        return;
     statusMsg.MsgType = TacSendUplinkStatus;
     NotifyInterTaskFromISR(ToTelemetryAndControl, &statusMsg);
 }
@@ -591,6 +598,8 @@ static void tac_ftl0_status_callback(TimerHandle_t xTimer)
  */
 static void tac_telem_timer_callback(TimerHandle_t xTimer)
 {
+    if (disable_telem)
+        return;
     statusMsg.MsgType = TacSendRealtimeMsg;
     NotifyInterTaskFromISR(ToTelemetryAndControl, &statusMsg);
 }
@@ -602,6 +611,8 @@ static void tac_telem_timer_callback(TimerHandle_t xTimer)
  */
 static void tac_time_timer_callback(TimerHandle_t xTimer)
 {
+    if (disable_telem)
+        return;
     statusMsg.MsgType = TacSendTimeMsg;
     NotifyInterTaskFromISR(ToTelemetryAndControl, &statusMsg);
 }
@@ -614,6 +625,8 @@ static void tac_time_timer_callback(TimerHandle_t xTimer)
  */
 static void tac_wod_save_timer_callback(TimerHandle_t xTimer)
 {
+    if (disable_telem)
+        return;
     statusMsg.MsgType = TacSaveWodMsg;
     NotifyInterTaskFromISR(ToTelemetryAndControl, &statusMsg);
 }
@@ -625,6 +638,8 @@ static void tac_wod_save_timer_callback(TimerHandle_t xTimer)
  */
 static void tac_errwod_save_timer_callback(TimerHandle_t xTimer)
 {
+    if (disable_telem)
+        return;
     statusMsg.MsgType = TacSaveErrWodMsg;
     NotifyInterTaskFromISR(ToTelemetryAndControl, &statusMsg);
 }
@@ -637,6 +652,8 @@ static void tac_errwod_save_timer_callback(TimerHandle_t xTimer)
  */
 static void tac_maintenance_timer_callback(TimerHandle_t xTimer)
 {
+    if (disable_telem)
+        return;
     statusMsg.MsgType = TacMaintenanceMsg;
     NotifyInterTaskFromISR(ToTelemetryAndControl, &statusMsg);
 }
@@ -648,6 +665,8 @@ static void tac_maintenance_timer_callback(TimerHandle_t xTimer)
  */
 static void tac_check_file_queues_timer_callback(TimerHandle_t xTimer)
 {
+    if (disable_telem)
+        return;
     statusMsg.MsgType = TacCheckFileQueuesMsg;
     NotifyInterTaskFromISR(ToTelemetryAndControl, &statusMsg);
 }
@@ -659,6 +678,8 @@ static void tac_check_file_queues_timer_callback(TimerHandle_t xTimer)
  */
 static void tac_science_mode_timer_callback(TimerHandle_t xTimer)
 {
+    if (disable_telem)
+        return;
     statusMsg.MsgType = TacEndScienceMode;
     NotifyInterTaskFromISR(ToTelemetryAndControl, &statusMsg);
 }
@@ -747,7 +768,7 @@ void tac_collect_telemetry(telem_buffer_t *buffer)
 
     //debug_print("Telem & Control: Collect RT telem\n");
 
-    if (!IsStabilizedAfterBoot())
+    if (!IsStabilizedAfterBoot() || disable_telem)
         return;
 
     getTimestamp(&time);
