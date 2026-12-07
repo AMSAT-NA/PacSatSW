@@ -102,22 +102,21 @@ static uint8_t science_mode_payload_sequence[] = {
 };
 
 /* Forward declarations */
-void tac_pb_status_callback(TimerHandle_t xTimer);
-void tac_ftl0_status_callback(TimerHandle_t xTimer);
-void tac_telem_timer_callback(TimerHandle_t xTimer);
-void tac_time_timer_callback(TimerHandle_t xTimer);
-void tac_wod_save_timer_callback(TimerHandle_t xTimer);
-void tac_errwod_save_timer_callback(TimerHandle_t xTimer);
-void tac_maintenance_timer_callback(TimerHandle_t xTimer);
-void tac_check_file_queues_timer_callback(TimerHandle_t xTimer);
-void tac_science_mode_timer_callback(TimerHandle_t xTimer);
-void tac_stop_science_mode_timer();
-void tac_check_auto_safe();
-void tac_collect_telemetry(telem_buffer_t *buffer);
-void tac_send_telemetry(telem_buffer_t *buffer);
-void tac_send_time();
-void tac_store_wod();
-void tac_store_errwod();
+static void tac_pb_status_callback(TimerHandle_t xTimer);
+static void tac_ftl0_status_callback(TimerHandle_t xTimer);
+static void tac_telem_timer_callback(TimerHandle_t xTimer);
+static void tac_time_timer_callback(TimerHandle_t xTimer);
+static void tac_wod_save_timer_callback(TimerHandle_t xTimer);
+static void tac_errwod_save_timer_callback(TimerHandle_t xTimer);
+static void tac_maintenance_timer_callback(TimerHandle_t xTimer);
+static void tac_check_file_queues_timer_callback(TimerHandle_t xTimer);
+static void tac_science_mode_timer_callback(TimerHandle_t xTimer);
+static void tac_stop_science_mode_timer();
+static void tac_collect_telemetry(telem_buffer_t *buffer);
+static void tac_send_telemetry(telem_buffer_t *buffer);
+static void tac_send_time();
+static void tac_store_wod();
+static void tac_store_errwod();
 
 /* Local variables */
 static realTimeFrame_t realtimeFrame;
@@ -566,7 +565,7 @@ portTASK_FUNCTION_PROTO(TelemAndControlTask, pvParameters)
  * Telemetry and Control task
  *
  */
-void tac_pb_status_callback(TimerHandle_t xTimer)
+static void tac_pb_status_callback(TimerHandle_t xTimer)
 {
     statusMsg.MsgType = TacSendPbStatus;
     NotifyInterTaskFromISR(ToTelemetryAndControl, &statusMsg);
@@ -579,7 +578,7 @@ void tac_pb_status_callback(TimerHandle_t xTimer)
  * sent to the TX by the Telemetry and Control task
  *
  */
-void tac_ftl0_status_callback(TimerHandle_t xTimer)
+static void tac_ftl0_status_callback(TimerHandle_t xTimer)
 {
     statusMsg.MsgType = TacSendUplinkStatus;
     NotifyInterTaskFromISR(ToTelemetryAndControl, &statusMsg);
@@ -590,7 +589,7 @@ void tac_ftl0_status_callback(TimerHandle_t xTimer)
  *
  * This is called from a timer whenever the telemetry should be sent.
  */
-void tac_telem_timer_callback(TimerHandle_t xTimer)
+static void tac_telem_timer_callback(TimerHandle_t xTimer)
 {
     statusMsg.MsgType = TacSendRealtimeMsg;
     NotifyInterTaskFromISR(ToTelemetryAndControl, &statusMsg);
@@ -601,7 +600,7 @@ void tac_telem_timer_callback(TimerHandle_t xTimer)
  *
  * This is called from a timer whenever the time should be sent.
  */
-void tac_time_timer_callback(TimerHandle_t xTimer)
+static void tac_time_timer_callback(TimerHandle_t xTimer)
 {
     statusMsg.MsgType = TacSendTimeMsg;
     NotifyInterTaskFromISR(ToTelemetryAndControl, &statusMsg);
@@ -613,7 +612,7 @@ void tac_time_timer_callback(TimerHandle_t xTimer)
  *
  * This is called from a timer whenever the WOD file should be rolled.
  */
-void tac_wod_save_timer_callback(TimerHandle_t xTimer)
+static void tac_wod_save_timer_callback(TimerHandle_t xTimer)
 {
     statusMsg.MsgType = TacSaveWodMsg;
     NotifyInterTaskFromISR(ToTelemetryAndControl, &statusMsg);
@@ -624,7 +623,7 @@ void tac_wod_save_timer_callback(TimerHandle_t xTimer)
  *
  * This is called from a timer whenever the ERR WOD file should be rolled.
  */
-void tac_errwod_save_timer_callback(TimerHandle_t xTimer)
+static void tac_errwod_save_timer_callback(TimerHandle_t xTimer)
 {
     statusMsg.MsgType = TacSaveErrWodMsg;
     NotifyInterTaskFromISR(ToTelemetryAndControl, &statusMsg);
@@ -636,7 +635,7 @@ void tac_errwod_save_timer_callback(TimerHandle_t xTimer)
  * This is called from a timer whenever directory and upload table
  * maintenance should be run.
  */
-void tac_maintenance_timer_callback(TimerHandle_t xTimer)
+static void tac_maintenance_timer_callback(TimerHandle_t xTimer)
 {
     statusMsg.MsgType = TacMaintenanceMsg;
     NotifyInterTaskFromISR(ToTelemetryAndControl, &statusMsg);
@@ -647,7 +646,7 @@ void tac_maintenance_timer_callback(TimerHandle_t xTimer)
  *
  * This is called from a timer whenever the file queues should be checked
  */
-void tac_check_file_queues_timer_callback(TimerHandle_t xTimer)
+static void tac_check_file_queues_timer_callback(TimerHandle_t xTimer)
 {
     statusMsg.MsgType = TacCheckFileQueuesMsg;
     NotifyInterTaskFromISR(ToTelemetryAndControl, &statusMsg);
@@ -658,7 +657,7 @@ void tac_check_file_queues_timer_callback(TimerHandle_t xTimer)
  *
  * This is called from a timer whenever science mode ends
  */
-void tac_science_mode_timer_callback(TimerHandle_t xTimer)
+static void tac_science_mode_timer_callback(TimerHandle_t xTimer)
 {
     statusMsg.MsgType = TacEndScienceMode;
     NotifyInterTaskFromISR(ToTelemetryAndControl, &statusMsg);
@@ -670,7 +669,7 @@ void tac_science_mode_timer_callback(TimerHandle_t xTimer)
  *
  * Stop the science mode timer if it is running
  */
-void tac_stop_science_mode_timer() {
+static void tac_stop_science_mode_timer() {
     portBASE_TYPE timerStatus;
 
     // Stop the Science mode timer, but if this timer is not actually runnning we will crash. So check first.
@@ -994,7 +993,7 @@ void tac_clear_minmax() {
  * The telemetry to send is determined by the mode that we are in.
  *
  */
-void tac_send_telemetry(telem_buffer_t *buffer)
+static void tac_send_telemetry(telem_buffer_t *buffer)
 {
     if (!IsStabilizedAfterBoot())
         return;
@@ -1098,7 +1097,7 @@ void tac_send_telemetry(telem_buffer_t *buffer)
         }
 }
 
-void tac_send_time() {
+static void tac_send_time() {
     uint32_t t = getUnixTime();
     //uint8_t time_frame[11];
     //snprintf((char *)time_frame, 11, "%d",t);
@@ -1117,7 +1116,7 @@ void tac_send_time() {
 /**
  * Store one line of telemetry data into the WOD file
  */
-void tac_store_wod() {
+static void tac_store_wod() {
     telem_buffer_t *buffer = &telem_buffer;
     if(!IsStabilizedAfterBoot()) return;
 
@@ -1183,7 +1182,7 @@ void tac_store_wod() {
 /**
  * Store one line of telemetry data into the ERR WOD file
  */
-void tac_store_errwod() {
+static void tac_store_errwod() {
 //    debug_print("Storing ERR WOD..\n");
     telem_buffer_t *buffer = &telem_buffer;
     if(!IsStabilizedAfterBoot()) return;
