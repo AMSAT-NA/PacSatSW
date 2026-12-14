@@ -144,6 +144,19 @@
 #define INCLUDE_uxTaskGetStackHighWaterMark 	1
 #define INCLUDE_xTaskGetCurrentTaskHandle	1
 
-//#define configASSERT( x ) if( ( x ) == pdFALSE ) { taskDISABLE_INTERRUPTS(); for( ;; ); }
-#define configASSERT( x ) if( ( x ) == pdFALSE ) {  extern void ProcessorReset(void); ProcessorReset(); }
+#ifdef DEBUG
+#define configASSERT(x) { \
+    if ((x) == pdFALSE) {                                               \
+        taskDISABLE_INTERRUPTS();                                       \
+        for( ;; );                                                      \
+    }                                                                   \
+}
+#else
+#define configASSERT(x) {
+    if ((x) == pdFALSE ) {                                              \
+        extern void ProcessorReset(void);                               \
+        ProcessorReset();                                               \
+    }                                                                   \
+}
+#endif
 #endif /* FREERTOS_CONFIG_H */
