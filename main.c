@@ -111,6 +111,12 @@ resetMemory_t tempPrintReset;
 extern uint32_t resetEntry;
 uint32_t *int_vec_ptr __attribute__((section(".vecptr")));
 
+void task_create(void fn(void *), const char * const name, uint16_t stack_size,
+                 UBaseType_t priority)
+{
+    xTaskCreate(fn, name, stack_size, NULL, priority, NULL);
+}
+
 void startup(void)
 {
     Gpio_Use gpion;
@@ -226,8 +232,7 @@ void startup(void)
         GPIOSetOn(ImActive);
 #endif
 
-    xTaskCreate(ConsoleTask, "Console", CONSOLE_STACK_SIZE,
-                NULL, CONSOLE_PRIORITY, NULL);
+    task_create(ConsoleTask, "Console", CONSOLE_STACK_SIZE, CONSOLE_PRIORITY);
 
     // This doesn't actually run until the scheduler starts.  Run it
     // all the time to reset the HW WD
@@ -401,20 +406,14 @@ void ConsoleTask(void *pvParameters)
 
     ax5043_init();
 
-    xTaskCreate(IOTask, "IOTask", CAN_STACK_SIZE, NULL,
-                CAN_PRIORITY, NULL);
-    xTaskCreate(RxTask, "RxTask", RX_STACK_SIZE, NULL,
-                RX_PRIORITY, NULL);
-    xTaskCreate(Ax25Task, "Ax25Task", AX25_STACK_SIZE, NULL,
-                AX25_PRIORITY, NULL);
-    xTaskCreate(PbTask, "PbTask", PB_STACK_SIZE, NULL,
-                PB_PRIORITY, NULL);
-    xTaskCreate(UplinkTask, "UplinkTask", UPLINK_STACK_SIZE, NULL,
-                UPLINK_PRIORITY, NULL);
-    xTaskCreate(TxTask, "TxTask", TX_STACK_SIZE, NULL,
-                TX_PRIORITY, NULL);
-    xTaskCreate(TelemAndControlTask, "Telem and Control Task",
-                TELEMETRY_STACK_SIZE, NULL, TELEMETRY_PRIORITY, NULL);
+    task_create(IOTask, "IOTask", CAN_STACK_SIZE, CAN_PRIORITY);
+    task_create(RxTask, "RxTask", RX_STACK_SIZE, RX_PRIORITY);
+    task_create(Ax25Task, "Ax25Task", AX25_STACK_SIZE, AX25_PRIORITY);
+    task_create(PbTask, "PbTask", PB_STACK_SIZE, PB_PRIORITY);
+    task_create(UplinkTask, "UplinkTask", UPLINK_STACK_SIZE, UPLINK_PRIORITY);
+    task_create(TxTask, "TxTask", TX_STACK_SIZE, TX_PRIORITY);
+    task_create(TelemAndControlTask, "Telem and Control Task",
+                TELEMETRY_STACK_SIZE, TELEMETRY_PRIORITY);
 #endif
     //AlertFlashingWait(CENTISECONDS(50),CENTISECONDS(10),CENTISECONDS(3));
     AllTasksStarted = true;
