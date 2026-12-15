@@ -43,7 +43,6 @@ static bool FallbackTimerActive = true;
  * Forward Routines
  */
 static void DecodeHardwareCommand(UplinkCommands);
-static bool TlmSWCommands(CommandAndArgs *comarg);
 static bool OpsSWCommands(CommandAndArgs *comarg);
 static bool DispatchSoftwareCommand(SWCmdUplink *uplink,bool local);
 static bool AuthenticateSoftwareCommand(SWCmdUplink *uplink);

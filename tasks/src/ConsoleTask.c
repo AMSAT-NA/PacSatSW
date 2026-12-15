@@ -124,17 +124,14 @@ enum {
     pollI2c,
     I2c,
     dropBus,
-    safeMode,
-    fsMode,
-    sciMode,
+    SMode,
     Tx,
     Telem,
     getState,
     testLED,
-    enbCanPrint,
-    dsbCanPrint,
-    EnableComPr,
-    DisableComPr,
+    CanPr,
+    ComPr,
+    Enable,
     MountFS,
     UnMountFS,
     FormatFS,
@@ -205,12 +202,6 @@ enum {
     telem0,
 #endif
     Monitor,
-    pbShut,
-    pbOpen,
-    uplinkShut,
-    uplinkOpen,
-    digiShut,
-    digiOpen,
     mramHxd,
     expireFile,
     dirLoad,
@@ -283,24 +274,6 @@ const commandPairs pacsatCommands[] = {
       Monitor,
       "[on|off|rx [on|off]|rssi [on|off]|tx [on|off]|packet [on|off]|raw [on|off]",
     },
-    { "shut pb",
-      "Shut the PB",
-      pbShut},
-    { "open pb",
-      "Open the PB for use",
-      pbOpen},
-    { "shut uplink",
-      "Shut the FTL0 Uplink",
-      uplinkShut},
-    { "open uplink",
-      "Open the FTL0 Uplink for use",
-      uplinkOpen},
-    { "shut digi",
-      "Disable the Digipeater",
-      digiShut},
-    { "open digi",
-      "Enable the Digipeater",
-      digiOpen},
     { "hxd",
       "Display Hex for file",
       mramHxd},
@@ -367,9 +340,9 @@ const commandPairs debugCommands[] = {
       "[on|off]",
     },
     { "telem",
-      "Turn telementry on/off",
+      "Turn telemetry handling on/off, off stops filesystem access.",
       Telem,
-      "[on|off]",
+      "[on|off|enable|disable]",
     },
     { "get downlink size",
       "Debug-get sizes of downlink payloads and frames",
@@ -565,15 +538,11 @@ const commandPairs commonCommands[] = {
       AxReg,
       "<chan> <startreg>[-<endreg>] [value]",
     },
-    { "safe mode",
-      "Set safe mode",
-      safeMode},
-    { "fs mode",
-      "Set file system mode",
-      fsMode},
-    { "sci mode",
-      "Set science mode",
-      sciMode},
+    { "smode",
+      "Set spacecraft mode",
+      SMode,
+      "[safe|fs|science]"
+    },
 #if 0
      { "set dct drive power",
        // "Set drive power for high and low power",
@@ -601,19 +570,17 @@ const commandPairs commonCommands[] = {
     { "heed umbilical",
       "Reverse effects of ignore umbilical",
       noticeUmb},
-    { "enable canprint",
-      "Debug can--number follows",
-      enbCanPrint},
-    { "disable canprint",
-      "Debug can--number follows",
-      dsbCanPrint},
 #endif
-    { "enable comprint",
-      "Show uplink commands",
-      EnableComPr},
-    { "disable comprint",
-      "Turn off uplink command print",
-      DisableComPr},
+    { "comprint",
+      "Enable/disable uplink command printing",
+      ComPr,
+      "[on|off]",
+    },
+    { "enable",
+      "Enable/disable various settings",
+      Enable,
+      "[!][all|pb|upink|digi|telem|time|wod|errwod]",
+    },
     { "helpall",
       "List all commands",
       HelpAll},
@@ -1508,41 +1475,128 @@ void RealConsoleTask(void)
         }
 
         case Telem: {
-            bool val;
-            int err = parse_bool(&afterCommand, &val);
+            bool enable;
+            int err = parse_bool(&afterCommand, &enable);
 
-            if (!err) {
-                if (val) {
-                    disable_telem = false;
-                } else {
-                    disable_telem = true;
-                }
-            }
+            if (!err)
+                disable_telem = !enable;
+
             printf("telem is %s\n", disable_telem ? "off" : "on");
             break;
         }
 
-        case EnableComPr:
-            EnableCommandPrint(true);
-            break;
+        case ComPr: {
+            bool enable;
+            int err = parse_bool(&afterCommand, &enable);
 
-        case DisableComPr:
-            EnableCommandPrint(false);
-            break;
-
-        case safeMode:{
-            SimulateSwCommand(SWCmdNSSpaceCraftOps,SWCmdOpsSafeMode,
-                              NULL, 0);
+            if (!err)
+                EnableCommandPrint(enable);
+            printf("Uplink command printing is %s\n", enable ? "on" : "off");
             break;
         }
-        case fsMode:{
-            SimulateSwCommand(SWCmdNSSpaceCraftOps,SWCmdOpsFSMode,
-                              NULL, 0);
+
+        case Enable: {
+            char *t = next_token(&afterCommand);
+            CommandAndArgs comarg;
+
+            while (t) {
+                bool enable = true;
+                bool handled = false;
+                bool all;
+
+                if (*t == '!') {
+                    enable = false;
+                    t++;
+                }
+                all = strcmp(t, "all") == 0;
+                if (all || strcmp(t, "pb") == 0) {
+                    WriteMRAMBoolState(StatePbEnabled, enable);
+                    handled = true;
+                }
+                if (all || strcmp(t, "uplink") == 0) {
+                    WriteMRAMBoolState(StateUplinkEnabled, enable);
+                    handled = true;
+                }
+                if (all || strcmp(t, "digi") == 0) {
+                    WriteMRAMBoolState(StateDigiEnabled, enable);
+                    handled = true;
+                }
+                if (all || strcmp(t, "telem") == 0) {
+                    comarg.command = SWCmdTlmEnableTelemBroadcast;
+                    if (enable)
+                        comarg.arguments[0] = 1;
+                    else
+                        comarg.arguments[0] = 0;
+                    comarg.arguments[1] = 0;
+                    TlmSWCommands(&comarg);
+                    handled = true;
+                }
+                if (all || strcmp(t, "time") == 0) {
+                    comarg.command = SWCmdTlmEnableTimeBroadcast;
+                    if (enable)
+                        comarg.arguments[0] = 1;
+                    else
+                        comarg.arguments[0] = 0;
+                    comarg.arguments[1] = 0;
+                    TlmSWCommands(&comarg);
+                    handled = true;
+                }
+                if (all || strcmp(t, "wod") == 0) {
+                    comarg.command = SWCmdTlmEnableWod;
+                    if (enable)
+                        comarg.arguments[0] = 1;
+                    else
+                        comarg.arguments[0] = 0;
+                    comarg.arguments[1] = 0;
+                    comarg.arguments[2] = 0;
+                    TlmSWCommands(&comarg);
+                    handled = true;
+                }
+                if (all || strcmp(t, "errwod") == 0) {
+                    comarg.command = SWCmdTlmEnableErrWod;
+                    if (enable)
+                        comarg.arguments[0] = 1;
+                    else
+                        comarg.arguments[0] = 0;
+                    comarg.arguments[1] = 0;
+                    comarg.arguments[2] = 0;
+                    TlmSWCommands(&comarg);
+                    handled = true;
+                }
+                if (!handled)
+                    printf("Unknown enable: %s\n", t);
+                t = next_token(&afterCommand);
+            }
+            printf("Enabled: pb=%d, uplink=%d, digi=%d, telem=%d, time=%d, wod=%d, errwod=%d\n",
+                   ReadMRAMBoolState(StatePbEnabled),
+                   ReadMRAMBoolState(StateUplinkEnabled),
+                   ReadMRAMBoolState(StateDigiEnabled),
+                   ReadMRAMBoolState(StateTelemBroadcastEnabled),
+                   ReadMRAMBoolState(StateTimeBroadcastEnabled),
+                   ReadMRAMBoolState(StateWodEnabled),
+                   ReadMRAMBoolState(StateErrWodEnabled));
             break;
         }
-        case sciMode:{
-            SimulateSwCommand(SWCmdNSSpaceCraftOps,SWCmdOpsScienceMode,
-                              NULL, 0);
+
+        case SMode: {
+            char *t = next_token(&afterCommand);
+
+            if (t) {
+                if (strcmp(t, "safe") == 0) {
+                    SimulateSwCommand(SWCmdNSSpaceCraftOps,SWCmdOpsSafeMode,
+                                      NULL, 0);
+                } else if (strcmp(t, "fs") == 0) {
+                    SimulateSwCommand(SWCmdNSSpaceCraftOps,SWCmdOpsFSMode,
+                                      NULL, 0);
+                } else if (strcmp(t, "science") == 0) {
+                    SimulateSwCommand(SWCmdNSSpaceCraftOps,SWCmdOpsScienceMode,
+                                      NULL, 0);
+                } else {
+                    printf("Unknown mode: %s\n", t);
+                    break;
+                }
+            }
+            printf("SMode: %s\n", getSpacecraftModeStr());
             break;
         }
 
@@ -2201,42 +2255,6 @@ void RealConsoleTask(void)
                 printf("Unknown setting: %s\n", t);
                 break;
             }
-            break;
-        }
-
-        case pbShut: {
-            WriteMRAMBoolState(StatePbEnabled, false);
-            printf("PB SHUT\n");
-            break;
-        }
-
-        case pbOpen: {
-            WriteMRAMBoolState(StatePbEnabled, true);
-            printf("PB OPEN\n");
-            break;
-        }
-
-        case uplinkShut: {
-            WriteMRAMBoolState(StateUplinkEnabled, false);
-            printf("UPLINK SHUT\n");
-            break;
-        }
-
-        case uplinkOpen: {
-            WriteMRAMBoolState(StateUplinkEnabled, true);
-            printf("UPLINK OPEN\n");
-            break;
-        }
-
-        case digiShut: {
-            WriteMRAMBoolState(StateDigiEnabled, false);
-            printf("Digipeater Disabled\n");
-            break;
-        }
-
-        case digiOpen: {
-            WriteMRAMBoolState(StateDigiEnabled, true);
-            printf("Digipeater Enabled\n");
             break;
         }
 

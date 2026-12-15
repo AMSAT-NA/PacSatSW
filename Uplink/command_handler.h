@@ -27,6 +27,8 @@ void EnableCommandPrint(bool enable);
 void NoCommandTimeoutCallback(void);
 void NoTimedSWCommandTimeoutCallback(void);
 
+bool TlmSWCommands(CommandAndArgs *comarg);
+
 uint8_t GetHWCmdCount(void);
 uint8_t GetSWCmdCount(void);
 uint32_t getCmdRingTelem();
