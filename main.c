@@ -442,7 +442,7 @@ void ConsoleTask(void *pvParameters)
 
     ax5043_init();
 
-    task_create(IOTask, "IOTask", CAN_STACK_SIZE, CAN_PRIORITY);
+    task_create(IOTask, "IOTask", IO_STACK_SIZE, IO_PRIORITY);
     task_create(RxTask, "RxTask", RX_STACK_SIZE, RX_PRIORITY);
     task_create(Ax25Task, "Ax25Task", AX25_STACK_SIZE, AX25_PRIORITY);
     task_create(PbTask, "PbTask", PB_STACK_SIZE, PB_PRIORITY);
@@ -527,20 +527,20 @@ void vApplicationIdleHook()
 }
 
 #ifdef DEBUG
-void vApplicationMallocFailedHook(void){
+
+void vApplicationMallocFailedHook(void)
+{
     printf("Malloc Failed.  Heap is too small?  Current heap available is 0x%x\n",
            xPortGetFreeHeapSize());
-    while(1){
+    while (1)
         taskYIELD();
-    }
 }
-//vApplicationStackOverflowHook( ( TaskHandle_t ) pxCurrentTCB, pxCurrentTCB->pcTaskName );
-vApplicationStackOverflowHook(pxCurrentTCB,taskName ){
-    printf("Stack overflow in task %s\n",taskName);
-    while(1){
-        taskYIELD();
-    }
 
+void vApplicationStackOverflowHook(TaskHandle_t task, char *taskName)
+{
+    printf("Stack overflow in task %s\n", taskName);
+    while(1)
+        taskYIELD();
 }
 
 #endif

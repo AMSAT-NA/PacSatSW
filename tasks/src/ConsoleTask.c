@@ -1314,8 +1314,8 @@ void RealConsoleTask(void)
                 printf("Make sure the path is fully qualified and starts with //\n");
                 break;
             }
-            printf("Name         Blks  Size \n");
-            printf("------------ ----- --------\n");
+            printf("Name          Blks     Size      mtime      ctime\n");
+            printf("------------ ----- -------- ---------- ----------\n");
 
             uint32_t total_bytes = 0;
             uint32_t total_blocks = 0;
@@ -1328,9 +1328,11 @@ void RealConsoleTask(void)
             red_errno = 0;
             pDirEnt = red_readdir(pDir);
             while (pDirEnt != NULL) {
-                printf("%12s %5d %8d\n", pDirEnt->d_name,
+                printf("%-12s %5d %8d %10u %10u\n", pDirEnt->d_name,
                        pDirEnt->d_stat.st_blocks,
-                       (int) pDirEnt->d_stat.st_size);
+                       (int) pDirEnt->d_stat.st_size,
+                       pDirEnt->d_stat.st_mtime,
+                       pDirEnt->d_stat.st_ctime);
                 total_bytes += pDirEnt->d_stat.st_size;
                 total_blocks += pDirEnt->d_stat.st_blocks;
                 pDirEnt = red_readdir(pDir);
@@ -1965,6 +1967,7 @@ void RealConsoleTask(void)
             unsigned int i;
 
             printf("%-22s %6s %6s\n", "Task Name", "Size", "Usage");
+            printf("%-22s %6s %6s\n", "---------", "----", "-----");
             for (i = 0; ; i++) {
                 const char *name;
                 uint32_t size, usage;
