@@ -111,10 +111,46 @@ resetMemory_t tempPrintReset;
 extern uint32_t resetEntry;
 uint32_t *int_vec_ptr __attribute__((section(".vecptr")));
 
-void task_create(void fn(void *), const char * const name, uint16_t stack_size,
-                 UBaseType_t priority)
+#define MAX_TASKS 10
+#define STACK_FILL 0xdeadbeef
+struct task_info {
+    const char *name;
+    uint16_t stack_size;
+    TaskHandle_t task;
+} task_stacks[MAX_TASKS];
+
+static void
+task_create(void fn(void *), const char * const name, uint16_t stack_size,
+            UBaseType_t priority)
 {
-    xTaskCreate(fn, name, stack_size, NULL, priority, NULL);
+    unsigned int tsk;
+    TaskHandle_t *taskptr = NULL;
+
+    for (tsk = 0; tsk < MAX_TASKS; tsk++) {
+        if (!task_stacks[tsk].name) {
+            task_stacks[tsk].name = name;
+            task_stacks[tsk].stack_size = stack_size;
+            taskptr = &task_stacks[tsk].task;
+            break;
+        }
+    }
+
+    xTaskCreate(fn, name, stack_size, NULL, priority, taskptr);
+}
+
+int
+get_stack_usage(unsigned int tsk, const char ** const name,
+                uint32_t *size, uint32_t *usage)
+{
+    unsigned int freespace;
+
+    if (tsk >= MAX_TASKS || !task_stacks[tsk].name)
+        return -1;
+    *name = task_stacks[tsk].name;
+    *size = task_stacks[tsk].stack_size * sizeof(StackType_t);
+    freespace = uxTaskGetStackHighWaterMark(task_stacks[tsk].task);
+    *usage = *size - (freespace * sizeof(StackType_t));
+    return 0;
 }
 
 void startup(void)

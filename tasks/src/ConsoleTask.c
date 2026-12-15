@@ -180,6 +180,7 @@ enum {
     stopChan,
     txFr,
 #ifdef DEBUG
+    stackInfo,
     testPacsat,
     testCallsigns,
     testTx,
@@ -382,6 +383,9 @@ const commandPairs debugCommands[] = {
     { "status",
       "Print some general status info",
       telem0},
+    { "stackinfo",
+      "Dump info about task stacks",
+      stackInfo },
     { "test pacsat",
       "Run all of the PACSAT self tst routines",
       testPacsat},
@@ -1957,6 +1961,21 @@ void RealConsoleTask(void)
         }
 
 #ifdef DEBUG
+        case stackInfo: {
+            unsigned int i;
+
+            printf("%-22s %6s %6s\n", "Task Name", "Size", "Usage");
+            for (i = 0; ; i++) {
+                const char *name;
+                uint32_t size, usage;
+
+                if (get_stack_usage(i, &name, &size, &usage))
+                    break;
+                printf("%-22s %6u %6u\n", name, size, usage);
+            }
+            break;
+        }
+
         /* G0KLA TEST ROUTINES
          * This is a subset of the self tests.  They do not cause a transmission
          * It does create a test file in the directory that needs to be removed manually
