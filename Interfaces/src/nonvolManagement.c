@@ -548,9 +548,10 @@ void SetupMRAMStates(void)
     WriteMRAMCountdownAfterRelease(POST_LAUNCH_WAIT_TIME);
 
     if(ReadMRAMCountdownAfterRelease() != POST_LAUNCH_WAIT_TIME) {
-        printf("POST LAUNCH TIME NOT SET!");
+        debug_print("POST LAUNCH TIME NOT SET!");
     } else {
-        printf("Post Launch Time Set to %d minutes",POST_LAUNCH_WAIT_TIME);
+        debug_print("Post Launch Time Set to %d minutes",
+                    POST_LAUNCH_WAIT_TIME);
     }
 
     /* ##### End block of legacy variables that are not currently used. */
@@ -573,25 +574,25 @@ void IHUInitSaved(void){
 /**
  * This initializes the MRAM values that we want to setup ready for flight
  */
-int SetupMRAM(void)
+int SetupMRAM(outf *outf)
 {
     uint32_t size = getSizeNV(NVConfigData); /* Will initialize. */
 
     if (red_umount("/") == -1) {
-        printf("Unable to unmount filesystem: %s\n",
+        outp(outf, "Unable to unmount filesystem: %s\n",
                red_strerror(red_errno));
     } else {
-        printf("Filesystem unmounted\n");
+        outp(outf, "Filesystem unmounted\n");
         if (red_format("/") == -1) {
-            printf("Unable to format filesystem: %s\n",
+            outp(outf, "Unable to format filesystem: %s\n",
                    red_strerror(red_errno));
         } else {
-            printf("Filesystem formatted\n");
+            outp(outf, "Filesystem formatted\n");
             if (red_mount("/") == -1) {
-                printf("Unable to mount filesystem: %s\n",
+                outp(outf, "Unable to mount filesystem: %s\n",
                        red_strerror(red_errno));
             } else {
-                printf("Filesystem mounted and default folders created\n");
+                outp(outf, "Filesystem mounted and default folders created\n");
                 // Create the base folders
                 dir_check_folders();
             }
@@ -601,33 +602,35 @@ int SetupMRAM(void)
     dir_load(); // this will clear the existing dir, if any, and load the empty dir
 
     SetupMRAMStates(); //This should be first.  It might overwrite part of MRAM.
-    printf("Set to start in safe mode\n");
-    printf("PB, Uplink, Digi variables disabled. Broadcast periods set to defaults.\n");
-    printf("Next File number set to 0\n");
+    outp(outf, "Set to start in safe mode\n");
+    outp(outf, "PB, Uplink, Digi variables disabled. Broadcast periods set to defaults.\n");
+    outp(outf, "Next File number set to 0\n");
 
-    WriteMinMaxResetSeconds(0); // Clear sets reset time to THIS epoch.  We need preflight init epoch
+    // Clear sets reset time to THIS epoch.  We need preflight init epoch
+    WriteMinMaxResetSeconds(0);
     WriteMinMaxResetEpoch(0);
     tac_clear_minmax();
-    printf("Telemetry min/max in MRAM initialized\n");
+    outp(outf, "Telemetry min/max in MRAM initialized\n");
 
     InitResetCnt();
-    printf("Reset Count set to 0\n");
+    outp(outf, "Reset Count set to 0\n");
 
     // Zero out FileUploadsTable
     ftl0_clear_upload_table();
 
 //    SaveAcrossReset.errorInfo.nonFatalErrorCount = 0;
-//    printf("Nonfatal error count zeroed\n");
+//    outp(outf, "Nonfatal error count zeroed\n");
 
     //POST_CalculateAndSaveCRC(); /* Initialize correct Flash CRC */
-    printf("CRC calculated for init code and full code (TBD)\n");
+    outp(outf, "CRC calculated for init code and full code (TBD)\n");
 
     WriteMRAMVersionNumber();
-    printf("MRAM Version Number Initialized\n");
-    printf("MRAM config partition size is %d bytes\n",getSizeNV(NVConfigData));
-    printf("MRAM file partition 1 size is %d\n",getSizeNV(NVFileSystem));
+    outp(outf, "MRAM Version Number Initialized\n");
+    outp(outf, "MRAM config partition size is %d bytes\n",
+         getSizeNV(NVConfigData));
+    outp(outf, "MRAM file partition 1 size is %d\n", getSizeNV(NVFileSystem));
     if(size < sizeof(MRAMmap_t)){
-        printf("!!!Not enough MRAM in this IHU!!!");
+        outp(outf, "!!!Not enough MRAM in this IHU!!!");
     }
 
     return size;

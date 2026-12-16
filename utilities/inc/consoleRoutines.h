@@ -18,10 +18,25 @@ typedef struct _commandPairs {
     const char *help2;
 } commandPairs;
 
-void printHelp(char *search, const commandPairs *commands, int numberOfCommands);
-void print8BitTemp(uint8_t temp8);
-void DisplayTelemetry(uint32_t typeRequested);
-void PreflightInitNow(void);
+/*
+ * Use this for output from commands.
+ */
+typedef struct outf {
+    void (*out)(struct outf *outf, const char *format, va_list va);
+    void *data;
+} outf;
+void outp(outf *outf, const char *format, ...);
+extern outf printf_outf;
+
+void printHelp(outf *outf,
+               char *search, const commandPairs *commands,
+               int numberOfCommands);
+
+#ifdef BLINKY_HARDWARE
+void print8BitTemp(outf *outf, uint8_t temp8);
+#endif
+void DisplayTelemetry(outf *outf, uint32_t typeRequested);
+void PreflightInitNow(outf *outf);
 
 void receiveLine(COM_NUM ioCom, char *commandString, char prompt, bool echo);
 
@@ -40,7 +55,7 @@ int parse_freq(char **str, uint32_t *num);
 int parse_bool(char **str, bool *val);
 int parse_uint16_range(char **str, uint16_t *num1, uint16 *num2, int base);
 
-void printID(void);
+void printID(outf *outf);
 
 #define COM_STRING_SIZE 128
 

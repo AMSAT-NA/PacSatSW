@@ -429,12 +429,12 @@ static bool CANSendOneMessage(int canNum, uint32_t id,
     if (trace_can) {
         unsigned int i;
 
-        printf("Sending CAN message on CAN %s to id 0x%8.8x:\n",
-               canNum ? "B" : "A", id);
+        debug_print("Sending CAN message on CAN %s to id 0x%8.8x:\n",
+                    canNum ? "B" : "A", id);
         if (msglen > 0) {
             for (i = 0; i < msglen; i++)
-                printf(" %2.2x", msg[i]);
-            printf("\n");
+                debug_print(" %2.2x", msg[i]);
+            debug_print("\n");
         }
     }
 
@@ -580,14 +580,14 @@ deliver_can_msg(int canNum, uint8_t type, uint16_t msgid, uint8_t src,
     if (trace_can) {
         unsigned int i;
 
-        printf("CAN message on %s from %d type %d msgid %d:",
-               canNum ? "B" : "A", src, type, msgid);
+        debug_print("CAN message on %s from %d type %d msgid %d:",
+                    canNum ? "B" : "A", src, type, msgid);
         for (i = 0; i < msglen; i++) {
             if (i % 16 == 0)
-                printf("\n");
-            printf(" %2.2x", msg[i]);
+                debug_print("\n");
+            debug_print(" %2.2x", msg[i]);
         }
-        printf("\n");
+        debug_print("\n");
     }
 
     if (ci->rxhandler)
@@ -619,18 +619,18 @@ void CANHandleReceive(int canNum, int box)
         if (trace_can) {
             unsigned int i;
 
-            printf("Got CAN message on CAN %s box %d id 0x%8.8x:\n",
-                   canNum ? "B" : "A", box, id);
+            debug_print("Got CAN message on CAN %s box %d id 0x%8.8x:\n",
+                        canNum ? "B" : "A", box, id);
             if (msglen > 0) {
                 for (i = 0; i < msglen; i++)
-                    printf(" %2.2x", msg[i]);
-                printf("\n");
+                    debug_print(" %2.2x", msg[i]);
+                debug_print("\n");
             }
         }
 
         if (msglost) {
             if (trace_can)
-                printf("CAN message lost\n");
+                debug_print("CAN message lost\n");
             ci->counts.rx_msgs_lost++;
         }
 
@@ -721,13 +721,14 @@ void CANHandleUpdateID(int canNum, int box)
 void CANHandleError(int canNum, int box)
 {
     if (trace_can)
-	printf("CAN %d Error %x errc %x\n", canNum, box, can[canNum].regs->EERC);
+	debug_print("CAN %d Error %x errc %x\n",
+                    canNum, box, can[canNum].regs->EERC);
 }
 
 void CANHandleStatus(int canNum, int box)
 {
     if (trace_can)
-	printf("CAN %d Status %x\n", canNum, box);
+	debug_print("CAN %d Status %x\n", canNum, box);
 }
 
 /*

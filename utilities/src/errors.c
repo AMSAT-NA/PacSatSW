@@ -280,31 +280,32 @@ void ReportError(ErrorType_t code, bool fatal, ErrorInfoType_t infoType, uint32_
     }
 
 #ifdef DEBUG
-    printf("\r\n\n!!!!Error %d reported from task %s;'%s'\n\r",
-           code,
-           TaskNames[(int)xTaskGetApplicationTaskTag(0)],
-           ErrMsg[code]   );
+    debug_print("\r\n\n!!!!Error %d reported from task %s;'%s'\n\r",
+                code,
+                TaskNames[(int)xTaskGetApplicationTaskTag(0)],
+                ErrMsg[code]);
     //#pragma GCC diagnostic push
     //#pragma GCC diagnostic ignored "-Wswitch" // Do not report that I have not used EndOfErrorTypes
     switch (infoType){
     //#pragma GCC diagnostic pop
     case PortNumber:
-        printf("Error reporter gave port number %d\n",info);
+        debug_print("Error reporter gave port number %d\n", info);
         break;
     case CharString:
-        printf("Error reporter gave character string '%s'\n", (char *)info);
+        debug_print("Error reporter gave character string '%s'\n",
+                    (char *)info);
         break;
     case ReturnAddr:
-        printf("Error reporter said its return address as %x\n",info);
+        debug_print("Error reporter said its return address as %x\n", info);
         break;
     case ErrorBits:
-        printf("Error value reported is %x\n",info);
+        debug_print("Error value reported is %x\n", info);
         break;
     case TaskNumber:
-        printf("Task reported is %s\n",TaskNames[info]);
+        debug_print("Task reported is %s\n", TaskNames[info]);
     }
      if(fatal){
-        printf("Fatal error, rebooting...\n\r");
+        debug_print("Fatal error, rebooting...\n\r");
 #ifdef ENABLE_WATCHDOG
         while(--time){
             ResetAllWatchdogs();

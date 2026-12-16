@@ -9,6 +9,7 @@
 #define UTILITIES_INC_AX25_UTIL_H_
 
 #include "config.h"
+#include "consoleRoutines.h"
 
 // Values for the command bit
 #define AX25_COMMAND true
@@ -80,7 +81,7 @@ void ax25_copy_packet(AX25_PACKET *packet, AX25_PACKET *to_packet);
 int print_packet(char *label, uint8_t *packet, int len);
 int print_decoded_packet(char *label, AX25_PACKET *decoded);
 
-int test_ax25_util_print_packet();
-int test_ax25_util_decode_packet();
+int test_ax25_util_print_packet(outf *outf);
+int test_ax25_util_decode_packet(outf *outf);
 
 #endif /* UTILITIES_INC_AX25_UTIL_H_ */

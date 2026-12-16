@@ -9,6 +9,7 @@
 #define TASKS_INC_PBTASK_H_
 
 #include <pacsat.h>
+#include <consoleRoutines.h>
 
 #define PID_FILE        0xBB
 #define PID_DIRECTORY   0xBD
@@ -110,9 +111,9 @@ void PbTask(void *pvParameters);
 void pb_send_status();
 bool pb_is_file_in_use(uint32_t file_id);
 int pb_clear_list();
-bool pb_test_callsigns();
-bool pb_test_ok();
-bool pb_test_status();
-int pb_test_list();
+bool pb_test_callsigns(outf *outf);
+bool pb_test_ok(outf *outf);
+bool pb_test_status(outf *outf);
+int pb_test_list(outf *outf);
 
 #endif /* TASKS_INC_PBTASK_H_ */

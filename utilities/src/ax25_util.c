@@ -402,49 +402,49 @@ int print_decoded_packet(char *label, AX25_PACKET *decoded)
  * Test routines follow
  */
 
-int test_ax25_util_print_packet()
+int test_ax25_util_print_packet(outf *outf)
 {
-    debug_print("   TEST: AX25 PRINT PACKET\n");
+    outp(outf, "   TEST: AX25 PRINT PACKET\n");
 //    char *callsign = "G0KLA";
 //    unsigned char buffer[7];
 //    encode_call(callsign, buffer, 1, 0);
 //    int i = 0;
 //    for (i=0; i < 7; i++) {
-//        debug_print("%x", buffer[i]);
+//        outp(outf, "%x", buffer[i]);
 //    }
-    debug_print("\n");
+    outp(outf, "\n");
 
     return 0;
 }
 
-int test_ax25_util_decode_packet()
+int test_ax25_util_decode_packet(outf *outf)
 {
     int rc = TRUE;
     AX25_PACKET packet;
     uint8_t by[] = { 0xac, 0x8a, 0x64, 0xa8, 0x86, 0xa0, 0x78, 0x8e, 0x60,
                      0x96, 0x98, 0x82, 0x40, 0xe1, 0x11, 0xe1 };
 
-    printf("##### TEST AX25 UTIL DECODE\n");
+    outp(outf, "##### TEST AX25 UTIL DECODE\n");
     rc = ax25_decode_packet(&by[0], sizeof(by), &packet);
     print_decoded_packet("TEST:", &packet);
 
     if (packet.PF != 1) {
-        printf("** Mismatched PF != 1\n");
+        outp(outf, "** Mismatched PF != 1\n");
         return FALSE;
     }
     if (packet.command != 0) {
-        printf("** Mismatched command != 0\n");
+        outp(outf, "** Mismatched command != 0\n");
         return FALSE;
     }
     if (packet.frame_type != TYPE_S_RR) {
-        printf("** Mismatched type != RR\n");
+        outp(outf, "** Mismatched type != RR\n");
         return FALSE;
     }
 
     if (rc == TRUE)
-          printf("##### TEST AX25 UTIL DECODE: success\n");
+          outp(outf, "##### TEST AX25 UTIL DECODE: success\n");
       else
-          printf("##### TEST AX25 UTIL DECODE: fail\n");
+          outp(outf, "##### TEST AX25 UTIL DECODE: fail\n");
 
       return rc;
 }

@@ -22,7 +22,6 @@
 #include "UplinkCommands.h"
 #include "TMS570Hardware.h"
 #include "hmac_sha256.h"
-#include "ao_fec_rx.h"
 #include "inet.h"
 #include "radio.h"
 #include "Max31331Rtc.h"
@@ -32,7 +31,7 @@
 #include "TelemAndControlTask.h"
 #include "errors.h"
 
-#define command_print if(PrintCommandInfo)printf
+#define command_print if (PrintCommandInfo) debug_print
 
 uint8_t SWCmdRing[4] = {0,0,0,0};
 
@@ -184,7 +183,7 @@ static bool DispatchSoftwareCommand(SWCmdUplink *uplink,bool local){
         return TlmSWCommands(&uplink->comArg);
     }
     default:
-        printf("Unknown namespace %d\n\r",nameSpace);
+        debug_print("Unknown namespace %d\n\r",nameSpace);
         localErrorCollection.DCTCmdFailNamespaceCnt++;
         return FALSE;
 
@@ -499,7 +498,7 @@ bool TlmSWCommands(CommandAndArgs *comarg){
     }
     default:
         localErrorCollection.DCTCmdFailCommandCnt++;
-        printf("Unknown Tlm Command\n\r");
+        debug_print("Unknown Tlm Command\n\r");
         return FALSE;
     }
     return TRUE;
@@ -626,12 +625,12 @@ static bool CommandTimeOK(SWCmdUplink *uplink){
  */
 
 void NoCommandTimeoutCallback(void){
-    printf("No command timeout\n");
+    debug_print("No command timeout\n");
     SimulateSwCommand(SWCmdNSSpaceCraftOps,SWCmdOpsFSMode,NULL,0);
     //SetInternalSchedules(NoCommandTimeout,TIMEOUT_NONE); // Set this timeout to never
 }
 void NoTimedSWCommandTimeoutCallback(void){
-    printf("No command after setting time check\n");
+    debug_print("No command after setting time check\n");
     EnableCommandTimeCheck(false);
     //SetInternalSchedules(NoTimeCommandTimeout,TIMEOUT_NONE); // Set this timeout to never
 }

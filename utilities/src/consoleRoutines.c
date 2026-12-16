@@ -24,24 +24,23 @@
 #include "adc.h"
 #include "I2cPoll.h"
 
+static void printf_out(struct outf *outf, const char *format, va_list va)
+{
+    vprintf(format, va);
+}
 
-void print8BitTemp(uint8_t temp8)
+outf printf_outf = {
+    .out = printf_out
+};
+
+#ifdef BLINKY_HARDWARE
+void print8BitTemp(outf *outf, uint8_t temp8)
 {
     int16_t temp = temp8;
-    printf("%d (%3d.%1d degrees C)", temp8,
-           (temp >> 1) - 20, (temp & 1) * 5);
+    outp(outf, "%d (%3d.%1d degrees C)", temp8,
+         (temp >> 1) - 20, (temp & 1) * 5);
 }
-
-void print8BitVolts(uint8_t volt8,uint16_t maxV)
-{
-    // Specify the voltage that 255 is equivalent too as max*100.
-    // That is, for a max of 13.3V, specify 1330.
-    int16_t volt = volt8, interpVal;
-
-    interpVal = LinearInterpolate(volt, 255, maxV);
-    printf("%3d (%2d.%1d volts) ", volt8,
-           (interpVal / 100), ((interpVal % 100) + 5) / 10);
-}
+#endif
 
 char *next_token(char **str)
 {
@@ -325,18 +324,19 @@ void receiveLine(COM_NUM ioCom, char *commandString, char prompt, bool echo)
     }
 }
 
-void PreflightInitNow(void)
+void PreflightInitNow(outf *outf)
 {
     int size;
 
-    size=SetupMRAM(); //This should be first.  It might overwrite part of MRAM.
+    // This should be first.  It might overwrite part of MRAM.
+    size = SetupMRAM(outf);
     WriteMRAMBoolState(StateInOrbit, false);
-//    printf("WOD Frequency,size set to Default, and WOD Indices initialized\n");
+//    outp(outf, "WOD Frequency,size set to Default, and WOD Indices initialized\n");
 
-    printf("MRAM size found to be %d bytes\n", size);
-    printf("Size of MRAM data structure is %d\n", sizeof(MRAMmap_t));
+    outp(outf, "MRAM size found to be %d bytes\n", size);
+    outp(outf, "Size of MRAM data structure is %d\n", sizeof(MRAMmap_t));
     if(size < sizeof(MRAMmap_t)){
-        printf("!!!Not enough MRAM in this IHU!!!");
+        outp(outf, "!!!Not enough MRAM in this IHU!!!");
     }
 }
 
@@ -550,11 +550,11 @@ static const char *getTaskName(unsigned int task)
     return TaskNames[task];
 }
 
-void DisplayTelemetry(uint32_t typeRequested)
+void DisplayTelemetry(outf *outf, uint32_t typeRequested)
 {
     radio_modulation mod;
 
-    printf("Mode: %s\n", getSpacecraftModeStr());
+    outp(outf, "Mode: %s\n", getSpacecraftModeStr());
     switch(typeRequested){
     case 0: {
         /*
@@ -562,11 +562,11 @@ void DisplayTelemetry(uint32_t typeRequested)
          */
         int i;
 
-        printf("I2c device state:\n"
+        outp(outf, "I2c device state:\n"
                 "  PacSat CPU Temp: %d, Transmitter Temp: %d, RealTimeClock: %d\n",
                 CpuTempIsOk(),TxTempIsOk(),RTCIsOk());
 
-        printf("MRAM State Values:\n\r"
+        outp(outf, "MRAM State Values:\n\r"
                 "  TX Inhibit=%d\n\r"
                 "  CommandedSafeMode=%d,Autosafe=%d\n\r"
                 "  CommandRcvd=%d,AllowAutoSafe=%d\n\r"
@@ -584,7 +584,7 @@ void DisplayTelemetry(uint32_t typeRequested)
                ReadMRAMBoolState(StateWodEnabled),
                ReadMRAMBoolState(StateErrWodEnabled));
 
-        printf("MRAM Telem Values:\n\r"
+        outp(outf, "MRAM Telem Values:\n\r"
                 "  PB Status Period(s)=%d, PB Timeout(s)=%d, Uplink Status Period(s)=%d\n\r"
                 "  Period(s): Time=%d, Telem=%d, WOD=%d, Err WOD=%d\n\r"
                 "  Max FileSize(bytes) WOD=%d, Err WOD=%d, Exp=%d\n\r",
@@ -599,25 +599,25 @@ void DisplayTelemetry(uint32_t typeRequested)
                 ReadMRAMErrWODMaxFileSize4kBlocks()*4096,
                 ReadMRAMExpMaxFileSize4kBlocks()*4096);
         mod = ReadMRAMModulation(FIRST_TX_CHANNEL);
-        printf("  TX Mode: %s%s%s\n", modulation_mod_str(mod),
+        outp(outf, "  TX Mode: %s%s%s\n", modulation_mod_str(mod),
                modulation_speed_str(mod), modulation_fec_str(mod));
-        printf("  RX Modes:");
+        outp(outf, "  RX Modes:");
         for (i = 0; i < NUM_RX_CHANNELS; i++) {
             mod = ReadMRAMModulation(i);
-            printf(" [%d] %s%s%s", i, modulation_mod_str(mod),
+            outp(outf, " [%d] %s%s%s", i, modulation_mod_str(mod),
                    modulation_speed_str(mod), modulation_fec_str(mod));
         }
-        printf("\n  Uncommanded Seconds in Orbit=%d\n\r",
+        outp(outf, "\n  Uncommanded Seconds in Orbit=%d\n\r",
                 (unsigned int) ReadMRAMSecondsOnOrbit());
                 bool onOrbit = ReadMRAMBoolState(StateInOrbit);
-                printf("  On-orbit flag is: ");
+                outp(outf, "  On-orbit flag is: ");
                 if(onOrbit){
-                    printf("TRUE\n\r");
+                    outp(outf, "TRUE\n\r");
                 } else {
-                    printf("FALSE\n\r");
+                    outp(outf, "FALSE\n\r");
                 }
-        printf("Errors:\n");
-        printf(" IHU reset cause=0x%x,reset data=0x%x,IHUWdReport=0x%x,\n"
+        outp(outf, "Errors:\n");
+        outp(outf, " IHU reset cause=0x%x,reset data=0x%x,IHUWdReport=0x%x,\n"
                 " LastTask=%s\n"
                 " Reason=%s\n",
                 localErrorCollection.errorCode,
@@ -626,74 +626,75 @@ void DisplayTelemetry(uint32_t typeRequested)
                 getTaskName(localErrorCollection.taskNumber),
                 ErrorMessageString((ErrorType_t)localErrorCollection.errorCode));
 
-        printf("Watchdog Reports in Errors.c:\n");
+        outp(outf, "Watchdog Reports in Errors.c:\n");
 
         for (i = 0; i < 9; i++) {
-            printf(" %s=%d,", TaskNames[i+1],
+            outp(outf, " %s=%d,", TaskNames[i+1],
                    (localErrorCollection.wdReports >> i) & 0x01);
         }
-        printf("\n");
-        printf("Free heap size is %d\n\r", xPortGetFreeHeapSize());
+        outp(outf, "\n");
+        outp(outf, "Free heap size is %d\n\r", xPortGetFreeHeapSize());
         return;
     }
 
     default: {
-        printf("????");
+        outp(outf, "????");
         break;
     }
     } /* End of switch */
 }
 #endif
 
-void printID(void)
+void printID(outf *outf)
 {
-    printf("\nAMSAT-NA PacSat Console\n");
-    printf("Flight Software %s (built on %s at %s)\n",
+    outp(outf, "\nAMSAT-NA PacSat Console\n");
+    outp(outf, "Flight Software %s (built on %s at %s)\n",
            PACSAT_FW_VERSION_STRING, __DATE__, __TIME__);
-    //printf("   Built %s %s\n\n",__DATE__, __TIME__);//__GNUC__,__GNUC_MINOR__);
+    //outp(outf, "   Built %s %s\n\n",__DATE__, __TIME__);//__GNUC__,__GNUC_MINOR__);
 
 #if defined (COMPILE_DEBUG)
-    printf("Compiled **DEBUG**\n");
+    outp(outf, "Compiled **DEBUG**\n");
 #else
-    printf("Compiled *RELEASE*\n");
+    outp(outf, "Compiled *RELEASE*\n");
 #endif
 #if !defined(UNDEFINE_BEFORE_FLIGHT) && !defined (ENGINEERING_MODEL) && !defined(COMPILE_DEBUG)
-    printf("Configured for Flight\n");
+    outp(outf, "Configured for Flight\n");
 #else
-    printf("**X, E, U, or DEBUG Version: Not configured for flight**\n");
+    outp(outf, "**X, E, U, or DEBUG Version: Not configured for flight**\n");
 #endif
 #ifdef WATCHDOG_ENABLE
-    printf("Watchdog Enabled\n");
+    outp(outf, "Watchdog Enabled\n");
 #else
-    printf("Watchdog NOT Enabled\n");
+    outp(outf, "Watchdog NOT Enabled\n");
 #endif
-    printf("Using FreeRTOS with"
+    outp(outf, "Using FreeRTOS with"
 #if !configUSE_PREEMPTION
             "OUT"
 #endif
             " premption enabled;\n");
 
-    printf("Free heap size is %d\n",xPortGetFreeHeapSize());
+    outp(outf, "Free heap size is %d\n",xPortGetFreeHeapSize());
     {
         uint32_t *addr= (uint32_t *)0xf008015c,value,megs,kilos;
         extern char _flash_last[], _flash_end[];
         value = ((*addr) & 0xFFFF);
         megs = value/1024;
         kilos = value % 1024;
-        printf("Flash memory size %dMb+%dKb, %d free\n",megs,kilos,
+        outp(outf, "Flash memory size %dMb+%dKb, %d free\n",megs,kilos,
                _flash_end - _flash_last);
-        printf("MRAM config data partition size=%d, file system size=%d\n",
+        outp(outf, "MRAM config data partition size=%d, file system size=%d\n",
                getSizeNV(NVConfigData), getSizeNV(NVFileSystem));
     }
 
-    printf("Previous reboot reason=%d (%s), WD reports=%x, task=%d\n",
+    outp(outf, "Previous reboot reason=%d (%s), WD reports=%x, task=%d\n",
            localErrorCollection.errorCode,
            ErrorMessageString((ErrorType_t) localErrorCollection.errorCode),
            localErrorCollection.wdReports,
            localErrorCollection.taskNumber);
 }
 
-void printHelp(char *search, const commandPairs *commands, int numberOfCommands)
+void printHelp(outf *outf,
+               char *search, const commandPairs *commands, int numberOfCommands)
 {
     int commandNum, sizeCmd, numSpace;
 
@@ -708,10 +709,10 @@ void printHelp(char *search, const commandPairs *commands, int numberOfCommands)
 
         sizeCmd = strlen(command);
         numSpace = 20 - sizeCmd;
-        printf("%s", command);
-        printf("%*s%s\n", numSpace, "", commands[commandNum].help);
+        outp(outf, "%s", command);
+        outp(outf, "%*s%s\n", numSpace, "", commands[commandNum].help);
         if (commands[commandNum].help2) {
-            printf("%22s%s %s\n", "", command, commands[commandNum].help2);
+            outp(outf, "%22s%s %s\n", "", command, commands[commandNum].help2);
         }
     }
 }

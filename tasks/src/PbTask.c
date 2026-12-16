@@ -1329,8 +1329,8 @@ int pb_make_file_broadcast_packet(DIR_NODE *node, uint8_t *data_bytes, int numbe
  *
  ***********************************************************************************************/
 
-bool pb_test_callsigns() {
-    debug_print("## SELF TEST: pb_test_callsigns\n");
+bool pb_test_callsigns(outf *outf) {
+    outp(outf, "## SELF TEST: pb_test_callsigns\n");
     bool rc = true;
 
     /* Test encode callsigns */
@@ -1356,77 +1356,84 @@ bool pb_test_callsigns() {
 
     decode_call(&byteBuf[1], to_callsign);
     decode_call(&byteBuf[8], from_callsign);
-    debug_print("PB: %s>%s: lens %d %d\n",from_callsign, to_callsign, strlen(from_callsign), strlen(to_callsign));
-    if (strcmp(to_callsign, "PBLIST") != 0) {printf("** Mismatched callsign PBLIST\n"); return FALSE;}
-    if (strcmp(from_callsign, "PFS3-11") != 0) {printf("** Mismatched callsign PFS3-11\n"); return FALSE;}
-
+    outp(outf, "PB: %s>%s: lens %d %d\n",from_callsign, to_callsign, strlen(from_callsign), strlen(to_callsign));
+    if (strcmp(to_callsign, "PBLIST") != 0) {
+        outp(outf, "** Mismatched callsign PBLIST\n");
+        return FALSE;
+    }
+    if (strcmp(from_callsign, "PFS3-11") != 0) {
+        outp(outf, "** Mismatched callsign PFS3-11\n");
+        return FALSE;
+    }
 
     uint8_t out_to_callsign[7];
     uint8_t out_from_callsign[7];
     l = encode_call(to_callsign, out_to_callsign, false, 0);
     if (l != true) return false;
     int i;
-    printf("%s: ",to_callsign);
+    outp(outf, "%s: ",to_callsign);
     for (i=0; i<7;i++) {
         if (byteBuf[i+1] != out_to_callsign[i]) {
-            printf("err->");
+            outp(outf, "err->");
             rc = false;
         }
-        printf("%x ",out_to_callsign[i]);
+        outp(outf, "%x ",out_to_callsign[i]);
     }
-    printf("\n");
+    outp(outf, "\n");
 
     l = encode_call(from_callsign, out_from_callsign, true, true);
     if (l != true) return false;
-    printf("%s: ",from_callsign);
+    outp(outf, "%s: ",from_callsign);
     for (i=0; i<7;i++) {
         if (byteBuf[i+8] != out_from_callsign[i]) {
-            printf("err->");
+            outp(outf, "err->");
             rc = false;
         }
-        printf("%x ",out_from_callsign[i]);
+        outp(outf, "%x ",out_from_callsign[i]);
     }
-    printf("\n");
+    outp(outf, "\n");
 
     char new_callsign[10];
     rc = decode_call(&out_from_callsign[0], new_callsign);
-    debug_print("Decodes to:%s: len %d \n",new_callsign, strlen(new_callsign));
-    printf("\n");
+    outp(outf, "Decodes to:%s: len %d \n",new_callsign, strlen(new_callsign));
+    outp(outf, "\n");
 
     int final_call;
     int command;
     final_call = 0;
     command = 0;
     rc = decode_call_and_command(&out_from_callsign[0], new_callsign, &final_call, &command);
-    debug_print("Decodes to:%s  len: %d  final: %d  command: %d \n",new_callsign, strlen(new_callsign), final_call, command);
-    printf("\n");
+    outp(outf, "Decodes to:%s  len: %d  final: %d  command: %d \n",new_callsign, strlen(new_callsign), final_call, command);
+    outp(outf, "\n");
 
-    if (!final_call){printf("** Final call is wrong \n"); return FALSE;}
-    if (!command){printf("** Command is wrong \n"); return FALSE;}
+    if (!final_call){outp(outf, "** Final call is wrong \n"); return FALSE;}
+    if (!command){outp(outf, "** Command is wrong \n"); return FALSE;}
 
 
     if (rc == FALSE) {
-        debug_print("## FAILED SELF TEST: pb_test_callsigns\n");
+        outp(outf, "## FAILED SELF TEST: pb_test_callsigns\n");
     } else {
-        debug_print("## PASSED SELF TEST: pb_test_callsigns\n");
+        outp(outf, "## PASSED SELF TEST: pb_test_callsigns\n");
     }
     return rc;
 }
 
-bool pb_test_ok() {
-    debug_print("## SELF TEST: pb_test_ok\n");
+bool pb_test_ok(outf *outf)
+{
+    outp(outf, "## SELF TEST: pb_test_ok\n");
     bool rc = true;
     int l = pb_send_ok("G0KLA");  if (l == false) rc = false;
     if (rc == FALSE) {
-        debug_print("## FAILED SELF TEST: pb_test_ok\n");
+        outp(outf, "## FAILED SELF TEST: pb_test_ok\n");
     } else {
-        debug_print("## PASSED SELF TEST: pb_test_ok\n");
+        outp(outf, "## PASSED SELF TEST: pb_test_ok\n");
     }
     return true;
 }
 
-bool pb_test_status() {
-    debug_print("## SELF TEST: pb_test_status\n");
+bool pb_test_status(outf *outf)
+{
+    outp(outf, "## SELF TEST: pb_test_status\n");
     bool rc = true;
 
 //        uint8_t byteBuf[] = {27, 0xA0,0x84,0x98,0x92,0xA6,0xA8,0x00,0xA0,0x8C,0xA6,0x66,
@@ -1438,53 +1445,92 @@ bool pb_test_status() {
     pb_debug_print_list();
 
     if (rc == FALSE) {
-        debug_print("## FAILED SELF TEST: pb_test_status\n");
+        outp(outf, "## FAILED SELF TEST: pb_test_status\n");
     } else {
-        debug_print("## PASSED SELF TEST: pb_test_status\n");
+        outp(outf, "## PASSED SELF TEST: pb_test_status\n");
     }
     return true;
 }
 
-int pb_test_list() {
-    printf("##### TEST PB LIST\n");
+int pb_test_list(outf *outf)
+{
+    outp(outf, "##### TEST PB LIST\n");
     int rc = TRUE;
     running_self_test = TRUE;
     char data[] = {0x25,0x9f,0x3d,0x63,0xff,0xff,0xff,0x7f};
     DIR_DATE_PAIR * holes = (DIR_DATE_PAIR *)&data;
 
     rc = pb_add_request("AC2CZ", PB_FILE_REQUEST_TYPE, NULL, 95, 0, NULL, 0);
-    if (rc != TRUE) {printf("** Could not add callsign\n"); return FALSE; }
+    if (rc != TRUE) {
+        outp(outf, "** Could not add callsign\n");
+        return FALSE;
+    }
     rc = pb_add_request("VE2XYZ", PB_DIR_REQUEST_TYPE, NULL, 0, 0, NULL, 0);
-    if (rc != TRUE) {printf("** Could not add callsign\n"); return FALSE; }
+    if (rc != TRUE) {
+        outp(outf, "** Could not add callsign\n");
+        return FALSE;
+    }
     pb_debug_print_list();
-    if (strcmp(pb_list[0].callsign, "AC2CZ") != 0) {printf("** Mismatched callsign 0\n"); return FALSE;}
-    if (pb_list[0].file_size != 95) {printf("** Mismatched file size 0\n"); return FALSE;}
-    if (strcmp(pb_list[1].callsign, "VE2XYZ") != 0) {printf("** Mismatched callsign 1\n"); return FALSE;}
-
+    if (strcmp(pb_list[0].callsign, "AC2CZ") != 0) {
+        outp(outf, "** Mismatched callsign 0\n");
+        return FALSE;
+    }
+    if (pb_list[0].file_size != 95) {
+        outp(outf, "** Mismatched file size 0\n");
+        return FALSE;
+    }
+    if (strcmp(pb_list[1].callsign, "VE2XYZ") != 0) {
+        outp(outf, "** Mismatched callsign 1\n");
+        return FALSE;
+    }
 
     // Now remove the head
-    debug_print("REMOVE HEAD\n");
+    outp(outf, "REMOVE HEAD\n");
     rc = pb_remove_request(0);
-    if (rc != TRUE) {printf("** Could not remove request\n"); return FALSE; }
+    if (rc != TRUE) {
+        outp(outf, "** Could not remove request\n");
+        return FALSE;
+    }
     pb_debug_print_list();
-    if (strcmp(pb_list[0].callsign, "VE2XYZ") != 0) {printf("** Mismatched callsign 0 after head removed\n"); return FALSE;}
+    if (strcmp(pb_list[0].callsign, "VE2XYZ") != 0) {
+        outp(outf, "** Mismatched callsign 0 after head removed\n");
+        return FALSE;
+    }
 
-    debug_print("ADD two more Calls\n");
+    outp(outf, "ADD two more Calls\n");
     rc = pb_add_request("G0KLA", PB_FILE_REQUEST_TYPE, NULL, 75, 0, NULL, 0);
-    if (rc != TRUE) {printf("** Could not add callsign\n"); return FALSE; }
+    if (rc != TRUE) {
+        outp(outf, "** Could not add callsign\n");
+        return FALSE;
+    }
     rc = pb_add_request("WA1QQQ", PB_DIR_REQUEST_TYPE, NULL, 0, 0, NULL, 0);
-    if (rc != TRUE) {printf("** Could not add callsign\n"); return FALSE; }
+    if (rc != TRUE) {
+        outp(outf, "** Could not add callsign\n");
+        return FALSE;
+    }
     pb_debug_print_list();
 
     rc = pb_remove_request(0);
-    if (rc != TRUE) {printf("** Could not remove request 1\n"); return FALSE; }
+    if (rc != TRUE) {
+        outp(outf, "** Could not remove request 1\n");
+        return FALSE;
+    }
     rc = pb_remove_request(0);
-    if (rc != TRUE) {printf("** Could not remove request 2\n"); return FALSE; }
+    if (rc != TRUE) {
+        outp(outf, "** Could not remove request 2\n");
+        return FALSE;
+    }
     rc = pb_remove_request(0);
-    if (rc != TRUE) {printf("** Could not remove request 3\n"); return FALSE; }
+    if (rc != TRUE) {
+        outp(outf, "** Could not remove request 3\n");
+        return FALSE;
+    }
     // Test Remove when empty, should do nothing
     rc = pb_remove_request(0);
-    if (rc != FALSE) {printf("** Did not receive error message for remove request 4\n"); return FALSE; }
+    if (rc != FALSE) {
+        outp(outf, "** Did not receive error message for remove request 4\n");
+        return FALSE;
+    }
     rc = TRUE; /* Reset rc after the failure test above*/
 
     pb_debug_print_list();
@@ -1494,87 +1540,203 @@ int pb_test_list() {
     test_node.body_offset = 36;
 
     // Test PB Full
-    debug_print("ADD Calls and test FULL\n");
-    if( pb_add_request("AA1AAA-10", PB_DIR_REQUEST_TYPE, NULL, 0, 0, holes, 1) != TRUE) {debug_print("ERROR: Could not add call to PB list\n");return FALSE; }
-    if( pb_add_request("BB1BBB-11", PB_DIR_REQUEST_TYPE, NULL, 915, 0, NULL, 0) != TRUE) {debug_print("ERROR: Could not add call to PB list\n");return FALSE; }
-    if( pb_add_request("CC1CCC-13", PB_DIR_REQUEST_TYPE, NULL, 0, 0, NULL, 0) != TRUE) {debug_print("ERROR: Could not add call to PB list\n");return FALSE; }
-    if( pb_add_request("DD1DDD-10", PB_DIR_REQUEST_TYPE, NULL, 0, 0, NULL, 0) != TRUE) {debug_print("ERROR: Could not add call to PB list\n");return FALSE; }
-    if( pb_add_request("EE1EEE-11", PB_DIR_REQUEST_TYPE, NULL, 0, 0, NULL, 0) != TRUE) {debug_print("ERROR: Could not add call to PB list\n");return FALSE; }
-    if( pb_add_request("FF1FFF-12", PB_DIR_REQUEST_TYPE, NULL, 0, 0, NULL, 0) != TRUE) {debug_print("ERROR: Could not add call to PB list\n");return FALSE; }
-    if( pb_add_request("GG1GGG-13", PB_DIR_REQUEST_TYPE, &test_node, 175, 0, NULL, 0) != TRUE) {debug_print("ERROR: Could not add call to PB list\n");return FALSE; }
-    if( pb_add_request("HH1HHH-10", PB_DIR_REQUEST_TYPE, NULL, 0, 0, NULL, 0) != TRUE) {debug_print("ERROR: Could not add call to PB list\n");return FALSE; }
-    if( pb_add_request("II1III-11", PB_DIR_REQUEST_TYPE, NULL, 0, 0, NULL, 0) != TRUE) {debug_print("ERROR: Could not add call to PB list\n");return FALSE; }
-    if( pb_add_request("JJ1JJJ-12", PB_DIR_REQUEST_TYPE, NULL, 0, 0, NULL, 0) != TRUE) {debug_print("ERROR: Could not add call to PB list\n");return FALSE; }
-    if( pb_add_request("KK1KKK-13", PB_DIR_REQUEST_TYPE, NULL, 0, 0, NULL, 0) != FALSE) {debug_print("ERROR: Added call to FULL PB list\n");return FALSE; }
+    outp(outf, "ADD Calls and test FULL\n");
+    if (!pb_add_request("AA1AAA-10", PB_DIR_REQUEST_TYPE, NULL, 0, 0, holes, 1)) {
+        outp(outf, "ERROR: Could not add call to PB list\n");
+        return FALSE;
+    }
+    if (!pb_add_request("BB1BBB-11", PB_DIR_REQUEST_TYPE, NULL, 915, 0, NULL, 0)) {
+        outp(outf, "ERROR: Could not add call to PB list\n");
+        return FALSE;
+    }
+    if (!pb_add_request("CC1CCC-13", PB_DIR_REQUEST_TYPE, NULL, 0, 0, NULL, 0) ) {
+        outp(outf, "ERROR: Could not add call to PB list\n");
+        return FALSE;
+    }
+    if (!pb_add_request("DD1DDD-10", PB_DIR_REQUEST_TYPE, NULL, 0, 0, NULL, 0) ) {
+        outp(outf, "ERROR: Could not add call to PB list\n");
+        return FALSE;
+    }
+    if (!pb_add_request("EE1EEE-11", PB_DIR_REQUEST_TYPE, NULL, 0, 0, NULL, 0) ) {
+        outp(outf, "ERROR: Could not add call to PB list\n");
+        return FALSE;
+    }
+    if (!pb_add_request("FF1FFF-12", PB_DIR_REQUEST_TYPE, NULL, 0, 0, NULL, 0) ) {
+        outp(outf, "ERROR: Could not add call to PB list\n");
+        return FALSE;
+    }
+    if (!pb_add_request("GG1GGG-13", PB_DIR_REQUEST_TYPE, &test_node, 175, 0, NULL, 0) ) {
+        outp(outf, "ERROR: Could not add call to PB list\n");
+        return FALSE;
+    }
+    if (!pb_add_request("HH1HHH-10", PB_DIR_REQUEST_TYPE, NULL, 0, 0, NULL, 0) ) {
+        outp(outf, "ERROR: Could not add call to PB list\n");
+        return FALSE;
+    }
+    if (!pb_add_request("II1III-11", PB_DIR_REQUEST_TYPE, NULL, 0, 0, NULL, 0) ) {
+        outp(outf, "ERROR: Could not add call to PB list\n");
+        return FALSE;
+    }
+    if (!pb_add_request("JJ1JJJ-12", PB_DIR_REQUEST_TYPE, NULL, 0, 0, NULL, 0) ) {
+        outp(outf, "ERROR: Could not add call to PB list\n");
+        return FALSE;
+    }
+    if (pb_add_request("KK1KKK-13", PB_DIR_REQUEST_TYPE, NULL, 0, 0, NULL, 0)) {
+        outp(outf, "ERROR: Added call to FULL PB list\n");
+        return FALSE;
+    }
 
-    if (strcmp(pb_list[0].callsign, "AA1AAA-10") != 0) {printf("** Mismatched callsign 0\n"); return FALSE;}
-    if (strcmp(pb_list[1].callsign, "BB1BBB-11") != 0) {printf("** Mismatched callsign 1\n"); return FALSE;}
-    if (strcmp(pb_list[2].callsign, "CC1CCC-13") != 0) {printf("** Mismatched callsign 2\n"); return FALSE;}
-    if (strcmp(pb_list[3].callsign, "DD1DDD-10") != 0) {printf("** Mismatched callsign 3\n"); return FALSE;}
-    if (strcmp(pb_list[4].callsign, "EE1EEE-11") != 0) {printf("** Mismatched callsign 4\n"); return FALSE;}
-    if (strcmp(pb_list[5].callsign, "FF1FFF-12") != 0) {printf("** Mismatched callsign 5\n"); return FALSE;}
-    if (strcmp(pb_list[6].callsign, "GG1GGG-13") != 0) {printf("** Mismatched callsign 6\n"); return FALSE;}
-    if (strcmp(pb_list[7].callsign, "HH1HHH-10") != 0) {printf("** Mismatched callsign 7\n"); return FALSE;}
-    if (strcmp(pb_list[8].callsign, "II1III-11") != 0) {printf("** Mismatched callsign 8\n"); return FALSE;}
-    if (strcmp(pb_list[9].callsign, "JJ1JJJ-12") != 0) {printf("** Mismatched callsign 9\n"); return FALSE;}
+    if (strcmp(pb_list[0].callsign, "AA1AAA-10") != 0) {
+        outp(outf, "** Mismatched callsign 0\n");
+        return FALSE;
+    }
+    if (strcmp(pb_list[1].callsign, "BB1BBB-11") != 0) {
+        outp(outf, "** Mismatched callsign 1\n");
+        return FALSE;
+    }
+    if (strcmp(pb_list[2].callsign, "CC1CCC-13") != 0) {
+        outp(outf, "** Mismatched callsign 2\n");
+        return FALSE;
+    }
+    if (strcmp(pb_list[3].callsign, "DD1DDD-10") != 0) {
+        outp(outf, "** Mismatched callsign 3\n");
+        return FALSE;
+    }
+    if (strcmp(pb_list[4].callsign, "EE1EEE-11") != 0) {
+        outp(outf, "** Mismatched callsign 4\n");
+        return FALSE;
+    }
+    if (strcmp(pb_list[5].callsign, "FF1FFF-12") != 0) {
+        outp(outf, "** Mismatched callsign 5\n");
+        return FALSE;
+    }
+    if (strcmp(pb_list[6].callsign, "GG1GGG-13") != 0) {
+        outp(outf, "** Mismatched callsign 6\n");
+        return FALSE;
+    }
+    if (strcmp(pb_list[7].callsign, "HH1HHH-10") != 0) {
+        outp(outf, "** Mismatched callsign 7\n");
+        return FALSE;
+    }
+    if (strcmp(pb_list[8].callsign, "II1III-11") != 0) {
+        outp(outf, "** Mismatched callsign 8\n");
+        return FALSE;
+    }
+    if (strcmp(pb_list[9].callsign, "JJ1JJJ-12") != 0) {
+        outp(outf, "** Mismatched callsign 9\n");
+        return FALSE;
+    }
 
     pb_debug_print_list();
 
-//    debug_print("Process Current Call\n");
-//    if (pb_next_action() != TRUE) { printf("** Could not take next PB action\n"); return FALSE; }
+//    outp(outf, "Process Current Call\n");
+//    if (pb_next_action() != TRUE) { outp(outf, "** Could not take next PB action\n"); return FALSE; }
 //    pb_debug_print_list();
-//    debug_print("With current_station_on_pb = %d\n",current_station_on_pb);
-//    if (strcmp(pb_list[current_station_on_pb].callsign, "B1B") != 0) {printf("** Mismatched callsign current call\n"); return FALSE;}
+//    outp(outf, "With current_station_on_pb = %d\n",current_station_on_pb);
+//    if (strcmp(pb_list[current_station_on_pb].callsign, "B1B") != 0) {outp(outf, "** Mismatched callsign current call\n"); return FALSE;}
 
-//  debug_print("Remove head\n");
+//  outp(outf, "Remove head\n");
 //  // Remove 0 as though it was done
 //  rc = pb_remove_request(0); // Head
-//  if (rc != TRUE) {printf("** Could not remove request\n"); return FALSE; }
-//  if (strcmp(pb_list[current_station_on_pb].callsign, "B1B") != 0) {printf("** Mismatched callsign current call after remove head\n"); return FALSE;}
+//  if (rc != TRUE) {outp(outf, "** Could not remove request\n"); return FALSE; }
+//  if (strcmp(pb_list[current_station_on_pb].callsign, "B1B") != 0) {outp(outf, "** Mismatched callsign current call after remove head\n"); return FALSE;}
 
-    debug_print("Remove 5\n");
+    outp(outf, "Remove 5\n");
     // Remove 5 as though it timed out
     rc = pb_remove_request(5); // Now FIF
-    if (rc != TRUE) {printf("** Could not remove request\n"); return FALSE; }
-    if (strcmp(pb_list[current_station_on_pb].callsign, "AA1AAA-10") != 0) {printf("** Mismatched callsign current call after remove 5\n"); return FALSE;}
-    if (strcmp(pb_list[5].callsign, "GG1GGG-13") != 0) {printf("** Mismatched callsign 5\n"); return FALSE;}
+    if (rc != TRUE) {
+        outp(outf, "** Could not remove request\n");
+        return FALSE;
+    }
+    if (strcmp(pb_list[current_station_on_pb].callsign, "AA1AAA-10") != 0) {
+        outp(outf, "** Mismatched callsign current call after remove 5\n");
+        return FALSE;
+    }
+    if (strcmp(pb_list[5].callsign, "GG1GGG-13") != 0) {
+        outp(outf, "** Mismatched callsign 5\n");
+        return FALSE;
+    }
     /* Also confirm that the node copied over correctly */
-    if (pb_list[5].node->file_id != 3) {printf("** Mismatched file id for entry 5\n"); return FALSE;}
-    if (pb_list[5].node->body_offset != 36) {printf("** Mismatched body offset for entry 5\n"); return FALSE;}
-    if (pb_list[5].file_size != 175) {printf("** Mismatched file size of %d for entry 5\n",pb_list[5].file_size); return FALSE;}
-    if (strcmp(pb_list[8].callsign, "JJ1JJJ-12") != 0) {printf("** Mismatched callsign 8\n"); return FALSE;}
+    if (pb_list[5].node->file_id != 3) {
+        outp(outf, "** Mismatched file id for entry 5\n");
+        return FALSE;
+    }
+    if (pb_list[5].node->body_offset != 36) {
+        outp(outf, "** Mismatched body offset for entry 5\n");
+        return FALSE;
+    }
+    if (pb_list[5].file_size != 175) {
+        outp(outf, "** Mismatched file size of %d for entry 5\n",pb_list[5].file_size);
+        return FALSE;
+    }
+    if (strcmp(pb_list[8].callsign, "JJ1JJJ-12") != 0) {
+        outp(outf, "** Mismatched callsign 8\n");
+        return FALSE;
+    }
 
-    debug_print("Remove current station\n");
-    // Remove the current station, which is also the head, should advance to next one
+    outp(outf, "Remove current station\n");
+    // Remove the current station, which is also the head, should
+    // advance to next one
     rc = pb_remove_request(current_station_on_pb);
-    if (rc != TRUE) {printf("** Could not remove request\n"); return FALSE; }
-    if (strcmp(pb_list[current_station_on_pb].callsign, "BB1BBB-11") != 0) {printf("** Mismatched callsign current call after remove current station\n"); return FALSE;}
+    if (rc != TRUE) {
+        outp(outf, "** Could not remove request\n");
+        return FALSE;
+    }
+    if (strcmp(pb_list[current_station_on_pb].callsign, "BB1BBB-11") != 0) {
+        outp(outf, "** Mismatched callsign current call after remove current station\n");
+        return FALSE;
+    }
 
     pb_debug_print_list();
-    debug_print("Remove 8 stations\n");
+    outp(outf, "Remove 8 stations\n");
     rc = pb_remove_request(current_station_on_pb);
-    if (rc != TRUE) {printf("** Could not remove request\n"); return FALSE; }
+    if (rc != TRUE) {
+        outp(outf, "** Could not remove request\n");
+        return FALSE;
+    }
     rc = pb_remove_request(current_station_on_pb);
-    if (rc != TRUE) {printf("** Could not remove request\n"); return FALSE; }
+    if (rc != TRUE) {
+        outp(outf, "** Could not remove request\n");
+        return FALSE;
+    }
     rc = pb_remove_request(current_station_on_pb);
-    if (rc != TRUE) {printf("** Could not remove request\n"); return FALSE; }
+    if (rc != TRUE) {
+        outp(outf, "** Could not remove request\n");
+        return FALSE;
+    }
     rc = pb_remove_request(current_station_on_pb);
-    if (rc != TRUE) {printf("** Could not remove request\n"); return FALSE; }
+    if (rc != TRUE) {
+        outp(outf, "** Could not remove request\n");
+        return FALSE;
+    }
     rc = pb_remove_request(current_station_on_pb);
-    if (rc != TRUE) {printf("** Could not remove request\n"); return FALSE; }
+    if (rc != TRUE) {
+        outp(outf, "** Could not remove request\n");
+        return FALSE;
+    }
     rc = pb_remove_request(current_station_on_pb);
-    if (rc != TRUE) {printf("** Could not remove request\n"); return FALSE; }
+    if (rc != TRUE) {
+        outp(outf, "** Could not remove request\n");
+        return FALSE;
+    }
     rc = pb_remove_request(current_station_on_pb);
-    if (rc != TRUE) {printf("** Could not remove request\n"); return FALSE; }
+    if (rc != TRUE) {
+        outp(outf, "** Could not remove request\n");
+        return FALSE;
+    }
     rc = pb_remove_request(current_station_on_pb);
-    if (rc != TRUE) {printf("** Could not remove request\n"); return FALSE; }
+    if (rc != TRUE) {
+        outp(outf, "** Could not remove request\n");
+        return FALSE;
+    }
     pb_debug_print_list();
 
     if (rc == TRUE)
-        printf("##### TEST PB LIST: success\n");
+        outp(outf, "##### TEST PB LIST: success\n");
     else
-        printf("##### TEST PB LIST: fail\n");
+        outp(outf, "##### TEST PB LIST: fail\n");
     running_self_test = FALSE;
+
     return rc;
 }
 

@@ -61,10 +61,10 @@ int acp_send(const unsigned char msg[ACP_MSG_SIZE])
     if (acp_trace && rxbuffer[0] != ACP_MSG_ID_INVALID) {
         unsigned int i;
 
-        printf("Got rx message:  \n");
+        debug_print("Got rx message:  \n");
         for (i = 0; i < ACP_MSG_SIZE; i++)
-            printf(" %2.2x", rxbuffer[i]);
-        printf("\n");
+            debug_print(" %2.2x", rxbuffer[i]);
+        debug_print("\n");
     }
 
     if (rxbuffer[0] < MAX_ACP_MSGID && acp_handlers[rxbuffer[0]])

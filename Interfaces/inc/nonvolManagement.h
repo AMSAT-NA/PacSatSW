@@ -9,6 +9,7 @@
 #define UTILITIES_INC_NONVOLMANAGEMENT_H_
 
 #include "MRAMmap.h"
+#include "consoleRoutines.h"
 
 SpacecraftMode_t getSpacecraftMode();
 char * getSpacecraftModeStr();
@@ -17,7 +18,7 @@ SpacecraftMode_t getLastSpacecraftMode();
 char * getLastSpacecraftModeStr();
 void setLastSpacecraftMode(SpacecraftMode_t m);
 
-int SetupMRAM(void);
+int SetupMRAM(outf *outf);
 void IHUInitSaved(void);
 
 bool SetupMRAMWOD(void);

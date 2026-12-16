@@ -350,7 +350,7 @@ void ConsoleTask(void *pvParameters)
         debug_print("MRAM NOT SETUP - Full re-init\n");
         initMRAM(true); //Init this thing from scratch (address size, data size, partitions etc)
         IHUInitSaved(); //Init stuff that we won't want to change on reboot
-        SetupMRAM();    //Init stuff that do change (epoch number etc)
+        SetupMRAM(&printf_outf); //Init stuff that changes (epoch number etc)
 #ifdef DEBUG
         WriteMRAMBoolState(StateInOrbit,true); // Don't get confused by in orbit state!
 #endif
@@ -376,7 +376,7 @@ void ConsoleTask(void *pvParameters)
      */
 
     ResetAllWatchdogs(); // We waited a bit; better make sure the WDs are happy
-//    printID();
+//    printID(&printf_outf);
 
     if (red_init() == -1) {
         printf("Unable to initialize filesystem: %s\n",
@@ -470,7 +470,7 @@ void ConsoleTask(void *pvParameters)
         }
     }
 
-    printID();
+    printID(&printf_outf);
 
     // Now head off to do the real work of the console task
     RealConsoleTask();
