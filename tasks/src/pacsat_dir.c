@@ -62,32 +62,42 @@ static uint8_t pfh_byte_buffer[MAX_BYTES_IN_PACSAT_FILE_HEADER]; /* Maximum size
 /**
  * dir_next_file_number()
  *
- * This returns the next file number available for the upload process.  This is an important
- * process and must be reliable.  If something goes wrong or becomes corrupted then it could
- * return a file number that is already in use or return a filenumber that is much too large
- * potentially shortening the pool of available file handles.
+ * This returns the next file number available for the upload process.
+ * This is an important process and must be reliable.  If something
+ * goes wrong or becomes corrupted then it could return a file number
+ * that is already in use or return a filenumber that is much too
+ * large potentially shortening the pool of available file handles.
  *
- * As a safety check the next file number should be based on the highest file number
- * actually used in the dir and the file numbers used by existing temporary upload files.  This
- * will benefit from a process that expires old temporary files that have become stale but it is
- * not required.
+ * As a safety check the next file number should be based on the
+ * highest file number actually used in the dir and the file numbers
+ * used by existing temporary upload files.  This will benefit from a
+ * process that expires old temporary files that have become stale but
+ * it is not required.
  *
- * This will not cope well with failed uploads if a successful file has been saved to the
- * dir after it.  Those ids will be lost and never used.  We are supposed to only "reserve" the
- * file number when a DATA command is actually received, but we need to allocate it before that.
- * So it is not clear how we reuse file numbers that are allocated but no bytes are ever received.
+ * This will not cope well with failed uploads if a successful file
+ * has been saved to the dir after it.  Those ids will be lost and
+ * never used.  We are supposed to only "reserve" the file number when
+ * a DATA command is actually received, but we need to allocate it
+ * before that.  So it is not clear how we reuse file numbers that are
+ * allocated but no bytes are ever received.
  *
  * This returns the next file id or zero if there is an error
  *
  */
-uint32_t dir_next_file_number() {
+uint32_t dir_next_file_number(void)
+{
     bool success = false;
-    uint32_t file_id = ReadMRAMHighestFileNumber() + 1; /* Get the next number */
+    /* Get the next number */
+    uint32_t file_id = ReadMRAMHighestFileNumber() + 1;
+
     while (!success) {
         /* Now check if we already have a temp file with this id */
         char file_name_with_path[MAX_FILENAME_WITH_PATH_LEN];
-        dir_get_upload_file_path_from_file_id(file_id, file_name_with_path, MAX_FILENAME_WITH_PATH_LEN);
-        int32_t fp = red_open(file_name_with_path, RED_O_RDONLY);
+        int32_t fp;
+
+        dir_get_upload_file_path_from_file_id(file_id, file_name_with_path,
+                                              MAX_FILENAME_WITH_PATH_LEN);
+        fp = red_open(file_name_with_path, RED_O_RDONLY);
         if (fp == -1) {
             if (red_errno == RED_ENOENT) {
                 /* No file so we can use this one */
@@ -102,11 +112,16 @@ uint32_t dir_next_file_number() {
         } else {
             /* File exists, close it and check the next number */
             int32_t rc2 = red_close(fp);
+
             if (rc2 != 0) {
-                debug_print("*** Unable to close tmp file: %s\n", red_strerror(red_errno));
-                /* If we carry on here then we might use all the open files.  Something is wrong, return */
+                debug_print("*** Unable to close tmp file: %s\n",
+                            red_strerror(red_errno));
+                /*
+                 * If we carry on here then we might use all the open
+                 * files.  Something is wrong, return.
+                 */
                 ReportError(REDFSIOerror, FALSE, CharString,
-                                        (int)"ERROR: Checking next file number");
+                            (int)"ERROR: Checking next file number");
                 return 0;
             }
             file_id = file_id + 1;
@@ -119,9 +134,12 @@ uint32_t dir_next_file_number() {
  * For a temporary file that is being uploaded and given a file id, create
  * the file name string with full path
  */
-void dir_get_upload_file_path_from_file_id(uint32_t file_id, char *file_path, int max_len) {
+void dir_get_upload_file_path_from_file_id(uint32_t file_id, char *file_path,
+                                           int max_len)
+{
     char file_id_str[5];
-    snprintf(file_id_str, 5, "%04x",file_id);
+
+    snprintf(file_id_str, 5, "%04x", file_id);
     strlcpy(file_path, TMP_FOLDER, max_len);
     strlcat(file_path, file_id_str, max_len);
     strlcat(file_path, ".", max_len);
@@ -201,43 +219,51 @@ int32_t dir_check_folder(char *path) {
 
 /**
  * dir_add_pfh()
- * Add a pacsat file header to the directory and return a pointer
- * to the inserted DIR_NODE in the linked list.
  *
- * This handles the situation where the list is empty and creates the first item.
- * In an existing list if this item does not have an upload time then it is new
- * and it is inserted at the end of the list with the current time.  If many items
- * are added at the same time then it is given an upload time 1 second after the
- * last item.
- * If this header already has an upload_time then we search backwards in the list
- * to find the insertion point.
- * If we find a header with the same upload_time then this must be a duplicate and it
- * is discarded.
+ * Add a pacsat file header to the directory and return a pointer to
+ * the inserted DIR_NODE in the linked list.
  *
- * To update an item correctly, remove it from the list, set the upload_time to zero
- * and then call this routine to insert it at the end.
+ * This handles the situation where the list is empty and creates the
+ * first item.  In an existing list if this item does not have an
+ * upload time then it is new and it is inserted at the end of the
+ * list with the current time.  If many items are added at the same
+ * time then it is given an upload time 1 second after the last item.
+ * If this header already has an upload_time then we search backwards
+ * in the list to find the insertion point.  If we find a header with
+ * the same upload_time then this must be a duplicate and it is
+ * discarded.
  *
- * If the upload_time was modified then the pacsat file header is resaved to disk
+ * To update an item correctly, remove it from the list, set the
+ * upload_time to zero and then call this routine to insert it at the
+ * end.
  *
- * This routine allocates memory for the DIR_NODE and the dir_delete_node function
- * deallocates it
+ * If the upload_time was modified then the pacsat file header is
+ * resaved to disk
  *
- * TODO Currently this memory is allocated on the heap with pvPortMalloc and pPortFree.  We may
- * want to change that to a completely static allocation and hold a free list for nodes that
- * are not used.  This could guarantee no memory fragmentation at the expense of complexity.
+ * This routine allocates memory for the DIR_NODE and the
+ * dir_delete_node function deallocates it
  *
+ * TODO Currently this memory is allocated on the heap with
+ * pvPortMalloc and pPortFree.  We may want to change that to a
+ * completely static allocation and hold a free list for nodes that
+ * are not used.  This could guarantee no memory fragmentation at the
+ * expense of complexity.
  */
-DIR_NODE * dir_add_pfh(char *file_name, HEADER *new_pfh) {
+DIR_NODE *dir_add_pfh(char *file_name, HEADER *new_pfh)
+{
     int resave_as_new_file = false;
     DIR_NODE *new_node = (DIR_NODE *)pvPortMalloc(sizeof(DIR_NODE));
+    uint32_t now = getUnixTime(); // Get the time in seconds since the unix epoch
+
     new_node->file_id = new_pfh->fileId;
     strlcpy(new_node->filename, file_name, REDCONF_NAME_MAX+1U);
     new_node->body_offset = new_pfh->bodyOffset;
     new_node->upload_time = new_pfh->uploadTime;
     new_node->expire_time = new_pfh->expireTime;
 
-    uint32_t now = getUnixTime(); // Get the time in seconds since the unix epoch
-    if (new_node == NULL) return NULL; // ERROR
+    if (new_node == NULL)
+        return NULL; // ERROR
+
     if (dir_head == NULL) { // This is a new list
         dir_head = new_node;
         dir_tail = new_node;
@@ -248,10 +274,16 @@ DIR_NODE * dir_add_pfh(char *file_name, HEADER *new_pfh) {
         new_node->next = NULL;
         new_node->prev = NULL;
     } else if (new_node->upload_time == 0){
-        /* Insert this at the end of the list as the newest item.  Make sure it has a unique upload time */
+        /*
+         * Insert this at the end of the list as the newest item.
+         * Make sure it has a unique upload time.
+         */
         if (dir_tail->upload_time >= now) {
-            /* We have added more than one file within 1 second.  Add this at the next available second. */
-            new_node->upload_time = dir_tail->upload_time+1;
+            /*
+             * We have added more than one file within 1 second.  Add
+             * this at the next available second.
+             */
+            new_node->upload_time = dir_tail->upload_time + 1;
         } else {
             new_node->upload_time = now;
         }
@@ -261,7 +293,8 @@ DIR_NODE * dir_add_pfh(char *file_name, HEADER *new_pfh) {
         /* Insert this at the right point, searching from the back*/
         DIR_NODE *p = dir_tail;
         while (p != NULL) {
-            if (p->upload_time == new_node->upload_time) { // which should never happen normally
+            if (p->upload_time == new_node->upload_time) {
+                // which should never happen normally
                 debug_print("ERROR: Attempt to insert duplicate PFH: ");
                 //pfh_debug_print(mram_file);
                 // we need to free the new_node
@@ -282,31 +315,36 @@ DIR_NODE * dir_add_pfh(char *file_name, HEADER *new_pfh) {
             p = p->prev;
         }
     }
-    // Now re-save the file with the new time if it changed, this recalculates the checksums
+    /*
+     * Now re-save the file with the new time if it changed, this
+     * recalculates the checksums
+     */
     if (resave_as_new_file) {
-        /* The length of the header and the file length do not change because we only change the upload time
-         * and the file id.
-         * So we can just re-write the header on top of the old with the new
-         * upload time.  We must recalc the header checksum
+        char file_name_with_path[MAX_FILENAME_WITH_PATH_LEN];
+
+        /*
+         * The length of the header and the file length do not change
+         * because we only change the upload time and the file id.  So
+         * we can just re-write the header on top of the old with the
+         * new upload time.  We must recalc the header checksum.
          */
         if (new_node->file_id == 0) {
             // then we need a file_id.  This was not an upload
             new_node->file_id = dir_next_file_number();
         }
 
-        /* store these values back in the header that the caller passed in */
+        /* Store these values back in the header that the caller passed in. */
         new_pfh->uploadTime = new_node->upload_time;
         new_pfh->fileId = new_node->file_id;
 
-        char file_name_with_path[MAX_FILENAME_WITH_PATH_LEN];
         strlcpy(file_name_with_path, DIR_FOLDER, MAX_FILENAME_WITH_PATH_LEN);
         strlcat(file_name_with_path, new_node->filename, MAX_FILENAME_WITH_PATH_LEN);
 
         // Write the new file id, upload_time and recalc the checksum
-        bool rc = dir_fs_update_header(file_name_with_path, new_pfh);
-        if (rc == FALSE) {
+        if (!dir_fs_update_header(file_name_with_path, new_pfh)) {
             // we could not save this
-            debug_print("** Could not update the header for fh: %d to dir\n",new_node->file_id);
+            debug_print("** Could not update the header for fh: %d to dir\n",
+                        new_node->file_id);
             dir_delete_node(new_node);
             return NULL;
         } else {
