@@ -567,7 +567,7 @@ extern const uint8_t DCT_DEFAULT_MODE[NUM_CHANNELS];
 #define SW_COMMAND_TIME_TIMEOUT 120
 
 /* If no commands for 2 weeks, do something */                         
-#define NO_COMMAND_TIMEOUT (14 * SECS_PER_DAY))
+#define NO_COMMAND_TIMEOUT (14 * SECS_PER_DAY)
 #define MAX_DIAG_AGE 120 /* Two minutes for testing */
 
 #else
