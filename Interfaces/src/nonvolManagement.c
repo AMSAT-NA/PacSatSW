@@ -67,12 +67,9 @@ void setLastSpacecraftMode(SpacecraftMode_t m) {
     size_t offset = offsetof(MRAMmap_t, StatesInMRAM.field);            \
                                                                         \
     offset += (index) * sizeof(value);                                  \
-    NVstat = readNV(value, 2 * sizeof(value), NVConfigData, offset);    \
-    if (NVstat == FALSE)                                                \
-        ReportError(MRAMread, FALSE, CharString, (int)#field);          \
     value[0] = (newval);                                                \
     value[1] = ~(newval);                                               \
-    NVstat = writeNV(value, 2 * sizeof(value), NVConfigData, offset);   \
+    NVstat = writeNV(value, sizeof(value), NVConfigData, offset);       \
     if (NVstat == FALSE)                                                \
         ReportError(MRAMwrite, FALSE, CharString, (int)#field);         \
 }
@@ -86,20 +83,23 @@ void setLastSpacecraftMode(SpacecraftMode_t m) {
                                                          idx, value)
 
 #define READ_FIELD(datatype, field, index, defaultOnFail, rettype)      \
-({                                                                  \
+    ({                                                                  \
     bool NVstat;                                                        \
     datatype value[2];                                                  \
     size_t offset = offsetof(MRAMmap_t, StatesInMRAM.field);            \
                                                                         \
     offset += index * sizeof(value);                                    \
-    NVstat = readNV(value, 2 * sizeof(value), NVConfigData, offset);    \
+    NVstat = readNV(value, sizeof(value), NVConfigData, offset);        \
     if (NVstat == FALSE) {                                              \
         ReportError(MRAMread, FALSE, CharString, (int)#field);          \
         return defaultOnFail;                                           \
     }                                                                   \
-    if (value[0] != (datatype) ~value[1])                               \
+    if (value[0] != (datatype) ~value[1]) {                             \
+        debug_print("MRAM read fail at %s %d %d: %d %d\n", #field,      \
+                    index, offset, value[0], value[1]);                 \
         return defaultOnFail;                                           \
-    (rettype) value[0];                                          \
+    }                                                                   \
+    (rettype) value[0];                                                 \
 })
 
 #define READ_UINT32(field, defOnFail) READ_FIELD(uint32_t, field, 0,    \
