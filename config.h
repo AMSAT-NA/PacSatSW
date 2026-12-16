@@ -258,11 +258,34 @@ typedef uint8_t rfchan;
  */
 #define MAX_RX_DATA_LEN 250
 
-#define MAX_CALLSIGN_LEN 10 /* Length of the String for an AX25 callsign including dash, 2 digit Digi, and null termination */
-#define MAX_PB_HOLES_LIST_BYTES 222 /* The max length of a holes list = ( AX25_MAX_DATA_LEN - 17 ) to nearest 6 */
-#define MAX_FILENAME_WITH_PATH_LEN 25 /* Max length of a filename with its path.  This requires a shallow dir structure. */
-#define MAX_BYTES_IN_PACSAT_FILE_HEADER 1024 /* This sets the size of buffers that are used to generate PFH bytes or load from disk. */
-#define MAX_FILESIZE 512 * 1024 /* Any file over this size will be rejected as having no room.  This is really just to confirm that the upload size is not corrupt */
+/*
+ * Length of the String for an AX25 callsign including dash, 2 digit
+ * Digi, and null termination,
+ */
+#define MAX_CALLSIGN_LEN 10
+
+/*
+ * The max length of a holes list = ( AX25_MAX_DATA_LEN - 17 ) to nearest 6.
+ */
+#define MAX_PB_HOLES_LIST_BYTES 222
+
+/*
+ * Max length of a filename with its path.  This requires a shallow
+ * dir structure.
+ */
+#define MAX_FILENAME_WITH_PATH_LEN 25
+
+/*
+ * This sets the size of buffers that are used to generate PFH bytes
+ * or load from disk.
+ */
+#define MAX_BYTES_IN_PACSAT_FILE_HEADER 1024
+
+/*
+ * Any file over this size will be rejected as having no room.  This
+ * is really just to confirm that the upload size is not corrupt.
+ */
+#define MAX_FILESIZE (512 * 1024)
 
 #define PB_DEFAULT_TIMER_SEND_STATUS_PERIOD_SECONDS 30 //SECONDS(30)
 #define UPLINK_DEFAULT_TIMER_SEND_STATUS_PERIOD_SECONDS 60 //SECONDS(30)
@@ -279,10 +302,10 @@ typedef uint8_t rfchan;
 
 // Default is to send telemetry every 2 mins, time every 5 mins and save WOD every 5 mins
 #define TAC_TIMER_SEND_TELEMETRY_PERIOD_SECONDS 120 //SECONDS(120)
-#define TAC_TIMER_SEND_TIME_PERIOD_SECONDS 5*60 //SECONDS(5*60)
-#define TAC_TIMER_SAVE_WOD_PERIOD_SECONDS 5*60
-#define TAC_TIMER_SAVE_ERRWOD_PERIOD_SECONDS 5*60
-#define TAC_TIMER_SEND_EXP_PERIOD_SECONDS 5*60
+#define TAC_TIMER_SEND_TIME_PERIOD_SECONDS (5 * 60) //SECONDS(5*60)
+#define TAC_TIMER_SAVE_WOD_PERIOD_SECONDS (5 * 60)
+#define TAC_TIMER_SAVE_ERRWOD_PERIOD_SECONDS (5 * 60)
+#define TAC_TIMER_SEND_EXP_PERIOD_SECONDS (5 * 60)
 
 #define TAC_MAX_EXPERIMENT_TIMEOUT_MINS 45 // default 45 minutes
 /* Generate WOD/EXP files one or more times a day.  The size depends on the layout size and the WOD SAVE PERIOD
@@ -293,31 +316,46 @@ typedef uint8_t rfchan;
 #define TAC_FILE_SIZE_TO_ROLL_EXP_4K_BLOCKS 50 // 200k - This is just a safety limit as we expect them to tell us when a file is done.
 
 // Run maintenance every 5 mins.  Maintenance should run very quickly
-#define TAC_TIMER_MAINTENANCE_PERIOD SECONDS(5*60)
+#define TAC_TIMER_MAINTENANCE_PERIOD SECONDS(5 * 60)
 
 // Check the file queues every min
-#define TAC_TIMER_CHECK_FILE_QUEUES_PERIOD SECONDS(1*60)
+#define TAC_TIMER_CHECK_FILE_QUEUES_PERIOD SECONDS(1 * 60)
 
 // Every second for reading ADC values, probably reduce this.
 #define IO_TIMER_ADC_PERIOD CENTISECONDS(100)
 
-/* These are the default periods to keep files in the dir */
-#define DIR_MAX_FILE_AGE 5*24*60*60 // 5*24*60*60 5 days to keep files
-#define DIR_MAX_WOD_FILE_AGE 2*24*60*60 // 2*24*60*60 2 days to keep WOD files
-#define DIR_MAX_ERRWOD_FILE_AGE 10*24*60*60 // 2*24*60*60 2 days to keep ERR WOD files
-#define FTL0_DEFAULT_MAX_UPLOAD_RECORD_AGE_IN_DAYS 3 //3 days to keep upload records.  This is reset when a station uploads new data for a file.  Note that is should be long enough to make sure that files are not purged while a station is trying to upload it.  i.e. At least 3-5 mins
+/* These are the default periods to keep files in the dir, in seconds */
+#define SECS_PER_DAY (24 * 60 * 60)
+#define DIR_MAX_FILE_AGE (5 * SECS_PER_DAY) // 5 days to keep files
+#define DIR_MAX_WOD_FILE_AGE (2 * SECS_PER_DAY) // 2 days to keep WOD files
+#define DIR_MAX_ERRWOD_FILE_AGE (10 * SECS_PER_DAY) // 10 days for ERR WOD files
 
-/* At least this many bytes should be free after a file is uploaded.  Each disk block is 256 Bytes.
- * If this is set to 4*256 then we can run out of space while uploading.  Some investigation is needed
- * to see why.. */
-#define UPLOAD_SPACE_THRESHOLD 5*256
+/*
+ * 3 days to keep upload records.  This is reset when a station
+ * uploads new data for a file.  Note that is should be long enough to
+ * make sure that files are not purged while a station is trying to
+ * upload it.  i.e. At least 3-5 mins.
+ */
+#define FTL0_DEFAULT_MAX_UPLOAD_RECORD_AGE_IN_DAYS 3
 
- /* The number of file uploads that can be requested but not completed.  Each will create a temporary file
-  * in the file system and each takes up an entry in the file_uploads_table in MRAM.  */
-#define MAX_IN_PROCESS_FILE_UPLOADS 25
+/*
+ * At least this many bytes should be free after a file is uploaded.
+ * Each disk block is 256 Bytes.  If this is set to 4*256 then we can
+ * run out of space while uploading.  Some investigation is needed to
+ * see why..
+ */
+#define UPLOAD_SPACE_THRESHOLD (5 * 256)
 
  /*
- * TASK INFORMATION This is the info like stack sizes and priorities for the tasks
+  * The number of file uploads that can be requested but not
+  * completed.  Each will create a temporary file in the file system
+  * and each takes up an entry in the file_uploads_table in MRAM.
+  */
+#define MAX_IN_PROCESS_FILE_UPLOADS 25
+
+/*
+ * TASK INFORMATION This is the info like stack sizes and priorities
+ * for the tasks
  */
 #define CONSOLE_STACK_SIZE (configMINIMAL_STACK_SIZE * 6)
 #define CONSOLE_PRIORITY (tskIDLE_PRIORITY + 1)
@@ -351,20 +389,20 @@ typedef uint8_t rfchan;
 
 
 // Telemetry constants
-#define SYNC_LFSR_LONG (0x47cd215d)
+#define SYNC_LFSR_LONG 0x47cd215d
 #define SYNC_LFSR_LONG_BITS 31
-#define SYNC10b0 (0xfa) // 8b10b sync.
-#define SYNC10b1 (0x305)
+#define SYNC10b0 0xfa // 8b10b sync.
+#define SYNC10b1 0x305
 #ifdef UNDEFINE_BEFORE_FLIGHT
-#define IDLE_TIMEOUT (SECONDS(20))
-#define SCIENCE_TIMEOUT (MINUTES(2))
+#define IDLE_TIMEOUT SECONDS(20)
+#define SCIENCE_TIMEOUT MINUTES(2)
 #else
-#define SCIENCE_TIMEOUT (MINUTES(15):
-#define IDLE_TIMEOUT (MINUTES(2))
+#define SCIENCE_TIMEOUT MINUTES(15)
+#define IDLE_TIMEOUT MINUTES(2)
 #endif
-#define BEACON_TIMEOUT (CENTISECONDS(1550)) /* Add some time to make up for wait time for carrier frequency stabilization */
-#define SHORT_BEACON_TIMEOUT (SECONDS(10))
-#define BEACON_SILENCE (CENTISECONDS(250)) /* Silent carrier at start of a beacon--give time to reach right freq */
+#define BEACON_TIMEOUT CENTISECONDS(1550) /* Add some time to make up for wait time for carrier frequency stabilization */
+#define SHORT_BEACON_TIMEOUT SECONDS(10)
+#define BEACON_SILENCE CENTISECONDS(250) /* Silent carrier at start of a beacon--give time to reach right freq */
 #define FRAMES_IN_SAFE_MODE 2
 
 
@@ -373,8 +411,10 @@ typedef uint8_t rfchan;
  */
 
 /*
- * Rough value of TXPWRCOEFFB to power output of 5043 and PA
- * Note that PA has a power restriction right now, so higher values are not yet known.
+ * Rough value of TXPWRCOEFFB to power output of 5043 and PA.
+ *
+ * Note that PA has a power restriction right now, so higher values
+ * are not yet known.
  *
  * dBm  TXPWRCOEFFB PA Output dBm
  * -15  95          10.6
@@ -393,7 +433,6 @@ typedef uint8_t rfchan;
  * -2   491
  * -1   557
  *  0   632
- *
  */
 
 /**
@@ -495,41 +534,63 @@ extern const uint8_t DCT_DEFAULT_MODE[NUM_CHANNELS];
  * MET Constants.  The MET timer goes off every second.  Other time constants
  * mask a counter incremented every 1 second.
  */
-#define TELEM_COLLECT_SECONDS 4 /* TELEM_COLLECT_SECONDS and the mask below must match */
-#define TELEM_COLLECT_MASK 2 /* Collect telemetry every time the bottom 2 bits are all set, i.e. every 4 seconds*/
-#define HALF_DUPLEX_RX_TIME SECONDS(20)/*Time receiver is on if in half duplex mode */
-#define MIN_RSSI_OK -150 /* If RSSI is lower than this, assume receiver is dead */
+/* TELEM_COLLECT_SECONDS and the mask below must match. */
+#define TELEM_COLLECT_SECONDS 4
+/*
+ * Collect telemetry every time the bottom 2 bits are all set,
+ * i.e. every 4 seconds.
+ */
+#define TELEM_COLLECT_MASK 2
+/* Time receiver is on if in half duplex mode. */
+#define HALF_DUPLEX_RX_TIME SECONDS(20)
+/* If RSSI is lower than this, assume receiver is dead. */
+#define MIN_RSSI_OK -150
 #ifdef UNDEFINE_BEFORE_FLIGHT
-#define IN_ORBIT_UPDATE_PERIOD 30 /* Update the in-orbit time every 30 seconds */
+/* Update the in-orbit time every 30 seconds. */
+#define IN_ORBIT_UPDATE_PERIOD 30
 #define CHECK_SCHEDULE_PERIOD 60
 #define CHECK_ECLIPSE_PERIOD 5
 #else
-#define IN_ORBIT_UPDATE_PERIOD 30 /* Update the in-orbit time every 30 seconds */
+/* Update the in-orbit time every 30 seconds. */
+#define IN_ORBIT_UPDATE_PERIOD 30
 #define CHECK_SCHEDULE_PERIOD 60
 #define CHECK_ECLIPSE_PERIOD 30
 #endif
-#define MET_STABLE_TIME 30 /* How long after boot do we assume it takes for everything to stabilize? */
+/* How long after boot do we assume it takes for everything to stabilize? */
+#define MET_STABLE_TIME 30
 #define TIMEOUT_NONE 0xFFFFFFFF
 
-#define MIN_MAX_CLEAR_SECONDS (3600*24*7) /* Once per week */
+#define MIN_MAX_CLEAR_SECONDS (7 * SECS_PER_DAY) /* Once per week */
 
 #ifdef UNDEFINE_BEFORE_FLIGHT
-#define SW_COMMAND_TIME_TIMEOUT (120) /*If no commands for this long after enabling time check, disable it*/
-#define NO_COMMAND_TIMEOUT (3600*24*14) /* If no commands for 2 weeks, do something */
+/* If no commands for this long after enabling time check, disable it. */
+#define SW_COMMAND_TIME_TIMEOUT 120
+
+/* If no commands for 2 weeks, do something */                         
+#define NO_COMMAND_TIMEOUT (14 * SECS_PER_DAY))
 #define MAX_DIAG_AGE 120 /* Two minutes for testing */
 
 #else
-#define SW_COMMAND_TIME_TIMEOUT (3600*24*2) /*If no commands for this long (2 days) after enabling time check, disable it*/
-#define NO_COMMAND_TIMEOUT (3600*24*14) /* If no commands for 2 weeks, do something */
-#define MAX_DIAG_AGE 900 /* Don't mark diag telemetry from other IHUs invalid for 15 minutes */
+/* If no commands for 2 days after enabling time check, disable it. */
+#define SW_COMMAND_TIME_TIMEOUT (2 * SECS_PER_DAY)
+/* If no commands for 2 weeks, do something. */
+#define NO_COMMAND_TIMEOUT (14 * SECS_PER_DAY)
+/* Don't mark diag telemetry from other IHUs invalid for 15 minutes. */
+#define MAX_DIAG_AGE (15 * 60)
 #endif
 
-#define RESETS_BEFORE_POWER_CYCLE 5 /* How many "short" resets before we power cycle? */
+/* How many "short" resets before we power cycle? */
+#define RESETS_BEFORE_POWER_CYCLE 5
 
 #ifdef UNDEFINE_BEFORE_FLIGHT
-#define POST_LAUNCH_WAIT_TIME 2 /* Wait this long after we reach orbit before doing anything */
+/* Wait this long after we reach orbit before doing anything. */
+#define POST_LAUNCH_WAIT_TIME 2
 #else
-#define POST_LAUNCH_WAIT_TIME 50  /* Specified in minutes--Wait this long after we reach orbit before doing anything */
+/*
+ * Specified in minutes--Wait this long after we reach orbit before
+ * doing anything.
+ */
+#define POST_LAUNCH_WAIT_TIME 50
 #endif
 
 /*
@@ -540,8 +601,10 @@ extern const uint8_t DCT_DEFAULT_MODE[NUM_CHANNELS];
 #define DEFAULT_AUTOSAFE_INTO 4500
 #define DEFAULT_AUTOSAFE_OUTOF 5000
 #define AUTOSAFE_MIN_HYSTERESIS 6
+
 /*
- * The following is the ADC 8-bit solar panel voltage that will be deemed enough to consider us in the sun
+ * The following is the ADC 8-bit solar panel voltage that will be
+ * deemed enough to consider us in the sun
  */
 #define SOLAR_VOLTS_IN_SUN_MIN 125
 
