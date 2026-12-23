@@ -178,6 +178,7 @@ enum {
     txFr,
 #ifdef DEBUG
     stackInfo,
+    idleTime,
     testPacsat,
     testCallsigns,
     testTx,
@@ -359,6 +360,9 @@ const commandPairs debugCommands[] = {
     { "stackinfo",
       "Dump info about task stacks",
       stackInfo },
+    { "idletime",
+      "Dump the idle time over the last 1 second and 10 seconds",
+      idleTime },
     { "test pacsat",
       "Run all of the PACSAT self tst routines",
       testPacsat},
@@ -2017,6 +2021,25 @@ void console_command(struct outf *outf, char *cmdstr)
             if (get_stack_usage(i, &name, &size, &usage))
                 break;
             outp(outf, "%-22s %6u %6u\n", name, size, usage);
+        }
+        break;
+    }
+
+    case idleTime: {
+        uint32_t total = 0;
+        unsigned int i;
+
+        for (i = 0; i < NUM_IDLE_COUNTERS; i++)
+            total += idle_counters[i];
+        total = (total + 5) / 10;
+        outp(outf, "idle count: %u\n", last_idle_time);
+        outp(outf, "idle count (10s): %u\n", total);
+        outp(outf, "base count: %u\n", base_idle_time);
+        if (base_idle_time > 0) {
+            outp(outf, "idle: %u%%\n", ((last_idle_time * 100 + 50)
+                                        / base_idle_time));
+            outp(outf, "idle (10s): %u%%\n", ((total * 100 + 50)
+                                              / base_idle_time));
         }
         break;
     }

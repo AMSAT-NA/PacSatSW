@@ -443,6 +443,28 @@ void ConsoleTask(void *pvParameters)
     ax5043_init();
 
     task_create(IOTask, "IOTask", IO_STACK_SIZE, IO_PRIORITY);
+
+#ifdef DEBUG
+    /*
+     * This code creates a baseline of the number of times the idle
+     * callback gets called when nothing is happening.  It's counted
+     * in the IOTask, so that has to be running, but it won't do
+     * anything but count these.
+     */
+    do {
+        uint32_t last_idle_time;
+        uint32_t c;
+
+        vTaskDelay(CENTISECONDS(10));
+        last_idle_time = idle_counter;
+        for (c = 0; c < 10; c++) {
+            ResetAllWatchdogs();
+            vTaskDelay(CENTISECONDS(10));
+        }
+        base_idle_time = idle_counter - last_idle_time;
+    } while(0);
+#endif
+
     task_create(RxTask, "RxTask", RX_STACK_SIZE, RX_PRIORITY);
     task_create(Ax25Task, "Ax25Task", AX25_STACK_SIZE, AX25_PRIORITY);
     task_create(PbTask, "PbTask", PB_STACK_SIZE, PB_PRIORITY);
@@ -480,11 +502,16 @@ void ConsoleTask(void *pvParameters)
 #include <reg_tcram.h>
 static size_t next_scrub_addr = RAM_START;
 
+/* Counts idle entries, overflows at MAX_UINT. */
+volatile uint32_t idle_counter;
+
 void vApplicationIdleHook()
 {
     uint32_t ram_err_count1, ram_err_count2;
     volatile uint32_t *scrub;
     volatile uint32_t val;
+
+    idle_counter++;
 
     ReportToWatchdog(IdleWD);
 

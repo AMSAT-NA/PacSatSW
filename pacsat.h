@@ -62,7 +62,19 @@ extern bool time_valid;
 
 extern bool monitorTxPackets, monitorRxPackets, monitorRSSI, monitor_raw;
 
-
 extern bool JustReleasedFromBooster;
+
+/* Idle measurement counters. */
+#define NUM_IDLE_COUNTERS 10
+/* Current idle counter, incremented in idle callback in main.c. */
+extern volatile uint32_t idle_counter;
+/* Last 10 idle counts, taken once a second. */
+extern volatile uint32_t idle_counters[NUM_IDLE_COUNTERS];
+/* Last idle count, updates once a second. */
+extern uint32_t last_idle_time;
+#ifdef DEBUG
+/* Measured count for 1 second with nothing running. */
+extern uint32_t base_idle_time;
+#endif
 
 #endif /* PACSAT_H_ */

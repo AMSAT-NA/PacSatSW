@@ -39,6 +39,15 @@ void init_IOTask(void)
     InitInterTask(ToIOTask, 40);
 }
 
+volatile uint32_t idle_counter;
+static uint32_t curr_idle_counter;
+static uint32_t last_idle_counter;
+#define NUM_IDLE_COUNTERS 10
+volatile uint32_t idle_counters[NUM_IDLE_COUNTERS];
+static uint32_t idle_count_idx;
+uint32_t base_idle_time;
+uint32_t last_idle_time;
+
 /**
  * adc_timer_callback()
  *
@@ -47,6 +56,13 @@ void init_IOTask(void)
  */
 void adc_timer_callback(TimerHandle_t xTimer)
 {
+    curr_idle_counter = idle_counter;
+    if (idle_count_idx >= NUM_IDLE_COUNTERS)
+        idle_count_idx = 0;
+    last_idle_time = curr_idle_counter - last_idle_counter;
+    idle_counters[idle_count_idx++] = last_idle_time;
+    last_idle_counter = curr_idle_counter;
+
     statusMsg.MsgType = ADCStartMsg;
     NotifyInterTaskFromISR(ToIOTask, &statusMsg);
 }
