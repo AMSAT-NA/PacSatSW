@@ -357,7 +357,7 @@ typedef uint8_t rfchan;
  * TASK INFORMATION This is the info like stack sizes and priorities
  * for the tasks
  */
-#define CONSOLE_STACK_SIZE (configMINIMAL_STACK_SIZE * 6)
+#define CONSOLE_STACK_SIZE (configMINIMAL_STACK_SIZE * 8)
 #define CONSOLE_PRIORITY (tskIDLE_PRIORITY + 1)
 
 #define TELEMETRY_STACK_SIZE (configMINIMAL_STACK_SIZE * 16)
