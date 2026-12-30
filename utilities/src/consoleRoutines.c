@@ -23,6 +23,7 @@
 #include "inet.h"
 #include "adc.h"
 #include "I2cPoll.h"
+#include "reg_flash.h"
 
 static void printf_out(struct outf *outf, const char *format, va_list va)
 {
@@ -627,6 +628,8 @@ void DisplayTelemetry(outf *outf, uint32_t typeRequested)
                 ErrorMessageString((ErrorType_t)localErrorCollection.errorCode));
 
         outp(outf, "Watchdog Reports in Errors.c:\n");
+        outp(outf, "ECC Errors: RAM=%u, FLASH=%u\n", ram_ecc_errors,
+             flashWREG->FCORERRCNT);
 
         for (i = 0; i < 9; i++) {
             outp(outf, " %s=%d,", TaskNames[i+1],

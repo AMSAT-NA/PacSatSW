@@ -77,4 +77,7 @@ extern uint32_t last_idle_time;
 extern uint32_t base_idle_time;
 #endif
 
+/* Count of RAM ECC errors. */
+extern volatile uint32_t ram_ecc_errors;
+
 #endif /* PACSAT_H_ */

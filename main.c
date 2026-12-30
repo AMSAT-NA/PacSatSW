@@ -502,6 +502,9 @@ void ConsoleTask(void *pvParameters)
 #include <reg_tcram.h>
 static size_t next_scrub_addr = RAM_START;
 
+volatile uint32_t ram_ecc_errors;
+
+
 /* Counts idle entries, overflows at MAX_UINT. */
 volatile uint32_t idle_counter;
 
@@ -546,6 +549,7 @@ void vApplicationIdleHook()
         val = *scrub;
         *scrub = val;
         taskENABLE_INTERRUPTS();
+        ram_ecc_errors++;
     }
     next_scrub_addr += sizeof(size_t);
     if (next_scrub_addr >= RAM_END)
