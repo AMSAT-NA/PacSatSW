@@ -1972,7 +1972,7 @@ void fifo_send_sync(rfchan device, int final)
     }
 
     uint8_t len = 4;
-    ax5043WriteReg(device, AX5043_FIFODATA, AX5043_FIFOCMD_DATA | (7 << 5));
+    ax5043WriteReg(device, AX5043_FIFODATA, AX5043_FIFOCMD_DATA);
     ax5043WriteReg(device, AX5043_FIFODATA, len+1); //len includes the flag byte
     ax5043WriteReg(device, AX5043_FIFODATA, flags);
 
@@ -1997,7 +1997,7 @@ void fifo_clear(rfchan device)
 void fifo_repeat_byte(rfchan device, uint8_t b, uint8_t count,
                       uint8_t flags)
 {
-    ax5043WriteReg(device, AX5043_FIFODATA, AX5043_FIFOCMD_REPEATDATA | (3 << 5));
+    ax5043WriteReg(device, AX5043_FIFODATA, AX5043_FIFOCMD_REPEATDATA);
     ax5043WriteReg(device, AX5043_FIFODATA, flags);
     ax5043WriteReg(device, AX5043_FIFODATA, count);
     ax5043WriteReg(device, AX5043_FIFODATA, b);
@@ -2006,10 +2006,11 @@ void fifo_repeat_byte(rfchan device, uint8_t b, uint8_t count,
 void fifo_queue_buffer(rfchan device, uint8_t *buf, uint8_t len,
                        uint8_t flags)
 {
-    ax5043WriteReg(device, AX5043_FIFODATA, AX5043_FIFOCMD_DATA | (7 << 5));
-    ax5043WriteReg(device, AX5043_FIFODATA, len+1); //len includes the flag byte
+    ax5043WriteReg(device, AX5043_FIFODATA, AX5043_FIFOCMD_DATA);
+    // + 1 for the flag byte.
+    ax5043WriteReg(device, AX5043_FIFODATA, len + 1);
     ax5043WriteReg(device, AX5043_FIFODATA, flags);
-    while(len--) {
+    while (len--) {
         ax5043WriteReg(device, AX5043_FIFODATA, *buf++);
     }
 }

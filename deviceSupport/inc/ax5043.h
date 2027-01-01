@@ -369,17 +369,18 @@
 #define AX5043_PWRSTATE_FULL_TX             0xd
 
 //fifo commands
-#define AX5043_FIFOCMD_NOP                      0x00
-#define AX5043_FIFOCMD_DATA                     0x01
-#define AX5043_FIFOCMD_REPEATDATA       0x02
-#define AX5043_FIFOCMD_TIMER            0x10
-#define AX5043_FIFOCMD_RSSI                     0x11
-#define AX5043_FIFOCMD_FREQOFFS         0x12
-#define AX5043_FIFOCMD_RFFREQOFFS       0x13
-#define AX5043_FIFOCMD_DATARATE         0x14
-#define AX5043_FIFOCMD_ANTRSSI          0x15
-#define AX5043_FIFOCMD_TXCTRL           0x1C
-#define AX5043_FIFOCMD_TXPWR            0x1D
+#define AX5043_FIFOCMD_NOP              0x00
+#define AX5043_FIFOCMD_RSSI             0x31
+#define AX5043_FIFOCMD_TXCTRL           0x3c
+#define AX5043_FIFOCMD_FREQOFFS         0x52
+#define AX5043_FIFOCMD_ANTRSSI2         0x55
+#define AX5043_FIFOCMD_REPEATDATA       0x62
+#define AX5043_FIFOCMD_TIMER            0x70
+#define AX5043_FIFOCMD_RFFREQOFFS       0x73
+#define AX5043_FIFOCMD_DATARATE         0x74
+#define AX5043_FIFOCMD_ANTRSSI3         0x75
+#define AX5043_FIFOCMD_DATA             0xe1
+#define AX5043_FIFOCMD_TXPWR            0xfd
 
 #define SILICONREV1            0x51
 

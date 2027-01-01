@@ -309,7 +309,6 @@ static bool process_fifo(rfchan chan)
     if (len == 7)
         // 7 means length in next byte
         len = ax5043ReadReg(chan, AX5043_FIFODATA);
-    fifo_cmd &= 0x1F;
     /*
      * Note that the length byte and header byte are not
      * included in the length of the packet but length does
