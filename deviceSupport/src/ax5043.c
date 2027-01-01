@@ -2370,6 +2370,8 @@ uint16_t get_tx_power(rfchan device)
 void test_freq(rfchan device, uint32_t freq,
                radio_modulation mod, unsigned int flags)
 {
+    unsigned int i;
+
     if (!radio_modulation_valid(mod))
         mod = RADIO_MODULATION_SET(MODULATION_MSK, SPEED_SPECIAL, FEC_NONE);
 
@@ -2391,12 +2393,23 @@ void test_freq(rfchan device, uint32_t freq,
         printf("AX5043_XTALCAP: %d\n", ax5043ReadReg(device, AX5043_XTALCAP));
     }
 
-    int i = 0;
-    while (i < 500) {
-        fifo_repeat_byte(device, 0xAA, 200, 0);
+    /*
+     * We turn off encoding and CRC and transmit 0xff, which will
+     * result in sending a constant frequency.
+     */
+    fifo_repeat_byte(device, 0xff, 200,
+                     AX5043_QUEUE_UNENC_FLAG | AX5043_QUEUE_NO_CRC_FLAG
+                     | AX5043_QUEUE_PKTSTART_FLAG);
+    fifo_commit(device);
+    for (i = 0; i < 498; i++) {
+        fifo_repeat_byte(device, 0xff, 200,
+                         AX5043_QUEUE_UNENC_FLAG | AX5043_QUEUE_NO_CRC_FLAG);
         fifo_commit(device);
-        i++;
     }
+    fifo_repeat_byte(device, 0xff, 200,
+                     AX5043_QUEUE_UNENC_FLAG | AX5043_QUEUE_NO_CRC_FLAG
+                     | AX5043_QUEUE_PKTEND_FLAG);
+    fifo_commit(device);
 }
 
 void test_pll_range(rfchan device, radio_modulation mod,

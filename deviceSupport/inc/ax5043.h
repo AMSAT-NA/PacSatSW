@@ -435,7 +435,6 @@ void fifo_queue_buffer(rfchan chan, uint8_t *buf, uint8_t len, uint8_t flags);
 //void fifo_send_sync(int final);
 void fifo_commit(rfchan chan);
 void fifo_repeat_byte(rfchan chan, uint8_t b, uint8_t count, uint8_t flags);
-void fifo_queue_buffer(rfchan chan, uint8_t *buf, uint8_t len, uint8_t flags);
 uint16_t fifo_free(rfchan chan);
 
 void ax5043Test(rfchan chan);
